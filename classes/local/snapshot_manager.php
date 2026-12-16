@@ -1,0 +1,224 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace tool_configkeeper\local;
+
+/**
+ * Saves, reads, exports and imports snapshots.
+ *
+ * @package    tool_configkeeper
+ * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class snapshot_manager {
+    /** @var live_target the system to read from */
+    private live_target $target;
+
+    /** @var policy the policy used to flag items */
+    private policy $policy;
+
+    /**
+     * Constructor.
+     *
+     * @param live_target|null $target the system, this one when null
+     * @param policy|null $policy the policy, the configured one when null
+     */
+    public function __construct(?live_target $target = null, ?policy $policy = null) {
+        $this->target = $target ?? new live_target();
+        $this->policy = $policy ?? settings_reader::policy();
+    }
+
+    /**
+     * Saves every setting of this system.
+     *
+     * @param string $name label of the snapshot
+     * @param string $environment label of this system, for example live
+     * @param string $note free text
+     * @param int $userid who did it, 0 for the system
+     * @param string $source capture or auto
+     * @return \stdClass the snapshot record, with a warnings array
+     */
+    public function capture(string $name, string $environment = '', string $note = '', int $userid = 0,
+            string $source = 'capture'): \stdClass {
+        global $DB, $CFG;
+        $transaction = $DB->start_delegated_transaction();
+        $snap = (object) [
+            'name' => $name, 'environment' => $environment, 'wwwroot' => $CFG->wwwroot, 'release' => $CFG->release ?? '',
+            'source' => $source, 'itemcount' => 0, 'note' => $note, 'userid' => $userid, 'timecreated' => time(),
+        ];
+        $snap->id = $DB->insert_record('tool_configkeeper_snap', $snap);
+        $warnings = [];
+        $batch = [];
+        $count = 0;
+        foreach ($this->target->adapters() as $adapter) {
+            foreach ($adapter->collect() as $key => $value) {
+                [$sensitive, $environmental] = $this->policy->classify($key, $value);
+                $batch[] = (object) [
+                    'snapid' => $snap->id, 'itemkey' => $key,
+                    'value' => $sensitive ? vault::seal($value) : $value,
+                    'sensitive' => $sensitive ? 1 : 0, 'environmental' => $environmental ? 1 : 0,
+                ];
+                $count++;
+                if (count($batch) >= 500) {
+                    $DB->insert_records('tool_configkeeper_item', $batch);
+                    $batch = [];
+                }
+            }
+            $warnings = array_merge($warnings, $adapter->warnings());
+        }
+        if ($batch) {
+            $DB->insert_records('tool_configkeeper_item', $batch);
+        }
+        $DB->set_field('tool_configkeeper_snap', 'itemcount', $count, ['id' => $snap->id]);
+        $snap->itemcount = $count;
+        $transaction->allow_commit();
+        \tool_configkeeper\event\snapshot_created::create([
+            'context' => \context_system::instance(), 'objectid' => $snap->id, 'other' => ['items' => $count],
+        ])->trigger();
+        $snap->warnings = $warnings;
+        return $snap;
+    }
+
+    /**
+     * Reads the items of a snapshot. Secrets are opened, those that cannot be opened come back as null.
+     *
+     * @param int $snapid snapshot id
+     * @return \stdClass[] items with id, itemkey, value, sensitive, environmental
+     */
+    public function items(int $snapid): array {
+        global $DB;
+        $items = $DB->get_records('tool_configkeeper_item', ['snapid' => $snapid], 'itemkey');
+        foreach ($items as $item) {
+            if ($item->sensitive) {
+                $item->value = vault::open($item->value);
+            }
+        }
+        return $items;
+    }
+
+    /**
+     * Deletes a snapshot and its items. Applied runs keep their history.
+     *
+     * @param int $snapid snapshot id
+     */
+    public function delete(int $snapid): void {
+        global $DB;
+        $DB->delete_records('tool_configkeeper_item', ['snapid' => $snapid]);
+        $DB->delete_records('tool_configkeeper_snap', ['id' => $snapid]);
+    }
+
+    /**
+     * Keeps only the newest automatic snapshots.
+     *
+     * @param int $keep how many to keep
+     * @return int how many were deleted
+     */
+    public function prune_auto(int $keep): int {
+        global $DB;
+        $ids = array_keys($DB->get_records('tool_configkeeper_snap', ['source' => 'auto'], 'timecreated DESC, id DESC', 'id'));
+        $deleted = 0;
+        foreach (array_slice($ids, max(1, $keep)) as $id) {
+            $this->delete((int) $id);
+            $deleted++;
+        }
+        return $deleted;
+    }
+
+    /**
+     * The newest snapshot, or null.
+     *
+     * @return \stdClass|null
+     */
+    public function latest(): ?\stdClass {
+        global $DB;
+        $rows = $DB->get_records('tool_configkeeper_snap', null, 'timecreated DESC, id DESC', '*', 0, 1);
+        return $rows ? reset($rows) : null;
+    }
+
+    /**
+     * Builds the export file of a snapshot.
+     *
+     * @param int $snapid snapshot id
+     * @param string|null $passphrase locks the secrets, without it secrets are left out
+     * @param int $mapid map to include, 0 for none
+     * @return string JSON
+     */
+    public function export(int $snapid, ?string $passphrase, int $mapid = 0): string {
+        global $DB;
+        $snap = $DB->get_record('tool_configkeeper_snap', ['id' => $snapid], '*', MUST_EXIST);
+        $meta = [
+            'name' => $snap->name, 'environment' => $snap->environment, 'wwwroot' => $snap->wwwroot,
+            'release' => $snap->release, 'created' => gmdate('c', $snap->timecreated),
+            'generator' => 'tool_configkeeper', 'note' => $snap->note,
+        ];
+        $rules = [];
+        if ($mapid) {
+            $map = $DB->get_record('tool_configkeeper_map', ['id' => $mapid], '*', MUST_EXIST);
+            $meta['map'] = $map->name;
+            $rules = (new map_repository())->rules($mapid);
+        }
+        return snapshot_file::build($meta, $this->items($snapid), $rules, $passphrase);
+    }
+
+    /**
+     * Imports an export file as a new snapshot, and its map if it has one.
+     *
+     * @param string $json file content
+     * @param string|null $passphrase passphrase to unlock secrets
+     * @param string $name label, the one in the file when empty
+     * @param int $userid who imported it
+     * @return \stdClass snapshot record with mapid (0 when the file had no map) and locked flag
+     * @throws file_exception when the file is not usable
+     */
+    public function import(string $json, ?string $passphrase, string $name = '', int $userid = 0): \stdClass {
+        global $DB;
+        $parsed = snapshot_file::parse($json, $passphrase);
+        $meta = $parsed['meta'];
+        $transaction = $DB->start_delegated_transaction();
+        $snap = (object) [
+            'name' => $name !== '' ? $name : ((string) ($meta['name'] ?? '')
+                ?: get_string('importedsnapshot', 'tool_configkeeper')),
+            'environment' => (string) ($meta['environment'] ?? ''), 'wwwroot' => (string) ($meta['wwwroot'] ?? ''),
+            'release' => (string) ($meta['release'] ?? ''), 'source' => 'import', 'itemcount' => count($parsed['items']),
+            'note' => (string) ($meta['note'] ?? ''), 'userid' => $userid, 'timecreated' => time(),
+        ];
+        $snap->id = $DB->insert_record('tool_configkeeper_snap', $snap);
+        $batch = [];
+        foreach ($parsed['items'] as $item) {
+            $batch[] = (object) [
+                'snapid' => $snap->id, 'itemkey' => $item->itemkey,
+                'value' => ($item->sensitive && $item->value !== null) ? vault::seal($item->value) : $item->value,
+                'sensitive' => $item->sensitive, 'environmental' => $item->environmental,
+            ];
+            if (count($batch) >= 500) {
+                $DB->insert_records('tool_configkeeper_item', $batch);
+                $batch = [];
+            }
+        }
+        if ($batch) {
+            $DB->insert_records('tool_configkeeper_item', $batch);
+        }
+        $snap->mapid = 0;
+        if ($parsed['rules']) {
+            $label = (string) ($meta['map'] ?? $snap->name);
+            $snap->mapid = (new map_repository())->create_with_rules($label . ' (' . userdate(time(), '%Y-%m-%d %H:%M') . ')',
+                $parsed['rules']);
+        }
+        $transaction->allow_commit();
+        $snap->locked = $parsed['locked'];
+        return $snap;
+    }
+}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5563"/></marker></defs>
+<rect width="1200" height="430" rx="16" fill="#f8fafc" stroke="#dfe1e6"/>
+<g font-size="15" fill="#1f2937">
+<rect x="30" y="40" width="250" height="150" rx="12" fill="#fff4e6" stroke="#f98012" stroke-width="2"/>
+<text x="50" y="72" font-size="13" fill="#9a5b00" font-weight="700">STEP 1 · ON LIVE</text><text x="50" y="100" font-weight="700">Save a snapshot</text>
+<text x="50" y="126" font-size="13">All settings, as they are now.</text><text x="50" y="146" font-size="13">Export to a file, with a passphrase.</text><text x="50" y="166" font-size="13">Keep the file outside the database.</text>
+
+<rect x="335" y="40" width="250" height="150" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+<text x="355" y="72" font-size="13" fill="#4338ca" font-weight="700">STEP 2 · YOUR NORMAL PROCESS</text><text x="355" y="100" font-weight="700">Staging becomes live</text>
+<text x="355" y="126" font-size="13">Code and database are copied.</text><text x="355" y="146" font-size="13">Live now has staging's values.</text><text x="355" y="166" font-size="13">Config Keeper does nothing here.</text>
+
+<rect x="640" y="40" width="250" height="150" rx="12" fill="#fff4e6" stroke="#f98012" stroke-width="2"/>
+<text x="660" y="72" font-size="13" fill="#9a5b00" font-weight="700">STEP 3 · ON LIVE, AFTER</text><text x="660" y="100" font-weight="700">Import the file</text>
+<text x="660" y="126" font-size="13">A new snapshot appears.</text><text x="660" y="146" font-size="13">Passphrase unlocks the secrets.</text><text x="660" y="166" font-size="13">Add a map if addresses changed.</text>
+
+<rect x="945" y="40" width="225" height="150" rx="12" fill="#e3f6ec" stroke="#198754" stroke-width="2"/>
+<text x="965" y="72" font-size="13" fill="#146c43" font-weight="700">STEP 4 · CHECK, THEN APPLY</text><text x="965" y="100" font-weight="700">Restore</text>
+<text x="965" y="126" font-size="13">Read the plan, untick rows.</text><text x="965" y="146" font-size="13">Apply. Roll back if needed.</text>
+</g>
+<g stroke="#4b5563" stroke-width="2.5" fill="none" marker-end="url(#a)"><path d="M282 115 L333 115"/><path d="M587 115 L638 115"/><path d="M892 115 L943 115"/></g>
+
+<text x="30" y="250" font-size="17" font-weight="700" fill="#1f2937">What a restore does to each setting</text>
+<g font-size="14" fill="#1f2937">
+<rect x="30" y="268" width="270" height="130" rx="10" fill="#e3f6ec" stroke="#198754"/><text x="46" y="296" font-weight="700">Environment specific</text><text x="46" y="320" font-size="13">addresses, endpoints, client ids,</text><text x="46" y="340" font-size="13">secrets, host names, e-mail senders</text><text x="46" y="372" font-weight="700" fill="#146c43">→ put back</text>
+<rect x="320" y="268" width="270" height="130" rx="10" fill="#f3f4f6" stroke="#9ca3af"/><text x="336" y="296" font-weight="700">Ordinary options</text><text x="336" y="320" font-size="13">themes, defaults, feature switches</text><text x="336" y="340" font-size="13">(unless you pick the "all" mode)</text><text x="336" y="372" font-weight="700" fill="#4b5563">→ left as the upgrade made them</text>
+<rect x="610" y="268" width="270" height="130" rx="10" fill="#f3f4f6" stroke="#9ca3af"/><text x="626" y="296" font-weight="700">New since the snapshot</text><text x="626" y="320" font-size="13">settings from new plugin versions,</text><text x="626" y="340" font-size="13">new core options</text><text x="626" y="372" font-weight="700" fill="#4b5563">→ never looked at</text>
+<rect x="900" y="268" width="270" height="130" rx="10" fill="#fdecea" stroke="#d6453d"/><text x="916" y="296" font-weight="700">Versions, cache revisions</text><text x="916" y="320" font-size="13">would break the upgrade if</text><text x="916" y="340" font-size="13">they went backwards</text><text x="916" y="372" font-weight="700" fill="#b02a37">→ never touched</text></g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f2937"/><stop offset="1" stop-color="#f98012"/></linearGradient></defs>
+<rect width="1280" height="340" rx="20" fill="url(#g)"/>
+<g opacity=".08" fill="none" stroke="#fff" stroke-width="2"><circle cx="1150" cy="40" r="160"/><circle cx="1150" cy="40" r="100"/><circle cx="120" cy="340" r="130"/></g>
+<text x="70" y="108" font-size="20" fill="#ffd9a8" letter-spacing="5">MOODLE ADMIN TOOL</text>
+<text x="70" y="182" font-size="66" font-weight="700" fill="#fff">Config Keeper</text>
+<text x="70" y="236" font-size="26" fill="#fff3e0">Upgrade on staging. Copy to live.</text>
+<text x="70" y="274" font-size="26" fill="#fff3e0">Keep live's own addresses, tokens and endpoints.</text>
+<g transform="translate(860,70)">
+<rect width="340" height="200" rx="14" fill="#fff"/>
+<text x="20" y="34" font-size="14" font-weight="700" fill="#1f2937">cfg:auth_oidc/endpoint</text>
+<rect x="20" y="46" width="300" height="30" rx="5" fill="#fde8e8"/><text x="30" y="66" font-size="12.5" font-family="monospace" fill="#b02a37">https://login.staging.example.com</text>
+<text x="170" y="100" font-size="20" fill="#6b7280" text-anchor="middle">↓</text>
+<rect x="20" y="108" width="300" height="30" rx="5" fill="#e3f6ec"/><text x="30" y="128" font-size="12.5" font-family="monospace" fill="#146c43">https://login.example.com</text>
+<text x="20" y="166" font-size="12" fill="#6b7280">203 settings put back. 2094 left alone.</text>
+<text x="20" y="184" font-size="12" fill="#6b7280">New settings from the upgrade: untouched.</text></g>
+</svg>

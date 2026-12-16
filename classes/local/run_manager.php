@@ -1,0 +1,203 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace tool_configkeeper\local;
+
+/**
+ * Applies a plan to this system and rolls it back again.
+ *
+ * Every write is read back, and every value that was replaced is kept so that the whole run can be undone.
+ *
+ * @package    tool_configkeeper
+ * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class run_manager {
+    /** @var live_target the system to write to */
+    private live_target $target;
+
+    /** @var policy the policy */
+    private policy $policy;
+
+    /**
+     * Constructor.
+     *
+     * @param live_target|null $target the system, this one when null
+     * @param policy|null $policy the policy, the configured one when null
+     */
+    public function __construct(?live_target $target = null, ?policy $policy = null) {
+        $this->target = $target ?? new live_target();
+        $this->policy = $policy ?? settings_reader::policy();
+    }
+
+    /**
+     * Builds the plan for a snapshot against this system.
+     *
+     * @param int $snapid snapshot id
+     * @param int $mapid map id, 0 for none
+     * @param string $mode policy mode
+     * @param bool $reverse apply the map backwards
+     * @return array plan rows, see planner::plan()
+     */
+    public function plan(int $snapid, int $mapid, string $mode, bool $reverse = false): array {
+        $items = (new snapshot_manager($this->target, $this->policy))->items($snapid);
+        $rules = $mapid ? (new map_repository())->rules($mapid) : [];
+        return planner::plan($items, $this->target, $rules, $this->policy, $mode, $reverse);
+    }
+
+    /**
+     * Writes the planned changes.
+     *
+     * The plan is built again here, so nothing the browser sent is trusted except which items to include.
+     *
+     * @param int $snapid snapshot id
+     * @param int $mapid map id, 0 for none
+     * @param string $mode policy mode
+     * @param bool $reverse apply the map backwards
+     * @param int[]|null $itemids snapshot item ids to include, null for every change in the plan
+     * @param int $userid who does it
+     * @param bool $purge purge caches afterwards
+     * @return \stdClass the run record
+     */
+    public function apply(int $snapid, int $mapid, string $mode, bool $reverse, ?array $itemids, int $userid,
+            bool $purge = true): \stdClass {
+        global $DB;
+        $rows = array_filter($this->plan($snapid, $mapid, $mode, $reverse), function ($row) use ($itemids) {
+            return $row['status'] === planner::CHANGE && ($itemids === null || in_array((int) $row['id'], $itemids, true));
+        });
+        $snap = $DB->get_record('tool_configkeeper_snap', ['id' => $snapid]);
+        $map = $mapid ? $DB->get_record('tool_configkeeper_map', ['id' => $mapid]) : null;
+        $run = (object) [
+            'snapid' => $snapid, 'snapname' => $snap ? $snap->name : '', 'mapid' => $mapid,
+            'mapname' => $map ? $map->name : '', 'mode' => $mode, 'reverse' => $reverse ? 1 : 0, 'status' => 'applied',
+            'applied' => 0, 'failed' => 0, 'userid' => $userid, 'timecreated' => time(),
+        ];
+        $run->id = $DB->insert_record('tool_configkeeper_run', $run);
+        foreach ($rows as $row) {
+            $change = (object) [
+                'runid' => $run->id, 'itemkey' => $row['key'], 'sensitive' => $row['sensitive'] ? 1 : 0,
+                'oldvalue' => $this->store($row['current'], $row['sensitive']),
+                'newvalue' => $this->store($row['target'], $row['sensitive']), 'status' => 'applied', 'message' => '',
+            ];
+            try {
+                $this->target->set($row['key'], $row['target']);
+                if ($this->target->get($row['key']) !== $row['target']) {
+                    throw new \RuntimeException(get_string('error_notstored', 'tool_configkeeper'));
+                }
+                $run->applied++;
+            } catch (\Throwable $e) {
+                $change->status = 'failed';
+                $change->message = \core_text::substr($e->getMessage(), 0, 250);
+                $run->failed++;
+            }
+            $DB->insert_record('tool_configkeeper_change', $change);
+        }
+        $DB->update_record('tool_configkeeper_run', $run);
+        if ($purge && $run->applied && $this->purge_wanted()) {
+            purge_all_caches();
+        }
+        \tool_configkeeper\event\run_applied::create([
+            'context' => \context_system::instance(), 'objectid' => $run->id,
+            'other' => ['applied' => $run->applied, 'failed' => $run->failed],
+        ])->trigger();
+        return $run;
+    }
+
+    /**
+     * Puts the old values back.
+     *
+     * A setting is only restored while it still holds the value the run wrote. If someone changed it
+     * since, it is reported as a conflict and left alone.
+     *
+     * @param int $runid run id
+     * @param int $userid who does it
+     * @param bool $purge purge caches afterwards
+     * @return \stdClass the run record, with a conflicts count
+     */
+    public function rollback(int $runid, int $userid, bool $purge = true): \stdClass {
+        global $DB;
+        $run = $DB->get_record('tool_configkeeper_run', ['id' => $runid], '*', MUST_EXIST);
+        if ($run->status === 'rolledback') {
+            throw new \moodle_exception('error_alreadyrolledback', 'tool_configkeeper');
+        }
+        $changes = $DB->get_records('tool_configkeeper_change', ['runid' => $runid, 'status' => 'applied'], 'id DESC');
+        $conflicts = 0;
+        $restored = 0;
+        foreach ($changes as $change) {
+            $expected = $this->fetch($change->newvalue, $change->sensitive);
+            $old = $this->fetch($change->oldvalue, $change->sensitive);
+            if ($this->target->get($change->itemkey) !== $expected || $old === null) {
+                $change->status = 'conflict';
+                $change->message = get_string('error_changedsince', 'tool_configkeeper');
+                $conflicts++;
+            } else {
+                try {
+                    $this->target->set($change->itemkey, $old);
+                    $change->status = 'rolledback';
+                    $restored++;
+                } catch (\Throwable $e) {
+                    $change->status = 'conflict';
+                    $change->message = \core_text::substr($e->getMessage(), 0, 250);
+                    $conflicts++;
+                }
+            }
+            $DB->update_record('tool_configkeeper_change', $change);
+        }
+        $run->status = $conflicts ? 'partial' : 'rolledback';
+        $DB->update_record('tool_configkeeper_run', $run);
+        if ($purge && $restored && $this->purge_wanted()) {
+            purge_all_caches();
+        }
+        \tool_configkeeper\event\run_rolledback::create([
+            'context' => \context_system::instance(), 'objectid' => $run->id,
+            'other' => ['restored' => $restored, 'conflicts' => $conflicts],
+        ])->trigger();
+        $run->conflicts = $conflicts;
+        $run->restored = $restored;
+        return $run;
+    }
+
+    /**
+     * Has the admin switched cache purging off?
+     *
+     * @return bool
+     */
+    private function purge_wanted(): bool {
+        return get_config('tool_configkeeper', 'purgeafter') !== '0';
+    }
+
+    /**
+     * Prepares a value for the change table.
+     *
+     * @param string|null $value the value
+     * @param bool $sensitive whether to seal it
+     * @return string|null
+     */
+    private function store(?string $value, bool $sensitive): ?string {
+        return ($sensitive && $value !== null) ? vault::seal($value) : $value;
+    }
+
+    /**
+     * Reads a value from the change table.
+     *
+     * @param string|null $value the stored value
+     * @param int|bool $sensitive whether it is sealed
+     * @return string|null
+     */
+    private function fetch(?string $value, $sensitive): ?string {
+        return $sensitive ? vault::open($value) : $value;
+    }
+}
