@@ -31,8 +31,8 @@ final class snapshot_file {
      * Writes the file.
      *
      * @param array $meta label, environment, wwwroot, release, created and so on
-     * @param array $items items with itemkey, value, sensitive, environmental
-     * @param array $rules map rules with type, keypattern, findvalue, replacevalue, sensitive, enabled
+     * @param array $items items with itemkey, value, issecret, environmental
+     * @param array $rules map rules with type, keypattern, findvalue, replacevalue, issecret, enabled
      * @param string|null $passphrase locks secrets when given, otherwise secrets are left out
      * @param int $iterations key derivation rounds, only tests lower it
      * @return string JSON
@@ -48,9 +48,9 @@ final class snapshot_file {
         $out = [];
         foreach ($items as $item) {
             $item = (object) $item;
-            $entry = ['key' => $item->itemkey, 'sensitive' => !empty($item->sensitive),
+            $entry = ['key' => $item->itemkey, 'sensitive' => !empty($item->issecret),
                 'environmental' => !empty($item->environmental)];
-            if (!empty($item->sensitive)) {
+            if (!empty($item->issecret)) {
                 if ($passphrase !== null && $passphrase !== '' && $item->value !== null) {
                     $secrets['item:' . $item->itemkey] = $item->value;
                 }
@@ -66,10 +66,10 @@ final class snapshot_file {
                 'type' => $rule['type'],
                 'keypattern' => $rule['keypattern'] ?? '*',
                 'find' => $rule['findvalue'] ?? '',
-                'sensitive' => !empty($rule['sensitive']),
+                'sensitive' => !empty($rule['issecret']),
                 'enabled' => !isset($rule['enabled']) || !empty($rule['enabled']),
             ];
-            if (!empty($rule['sensitive'])) {
+            if (!empty($rule['issecret'])) {
                 if ($passphrase !== null && $passphrase !== '') {
                     $secrets['rule:' . $n] = (string) ($rule['replacevalue'] ?? '');
                 }
@@ -90,7 +90,7 @@ final class snapshot_file {
      *
      * @param string $json the file content
      * @param string|null $passphrase passphrase to unlock secrets
-     * @return array meta, items (itemkey, value, sensitive, environmental), rules, locked (bool, secrets present
+     * @return array meta, items (itemkey, value, issecret, environmental), rules, locked (bool, secrets present
      *               but not unlocked)
      * @throws file_exception when the file is not usable
      */
@@ -124,7 +124,7 @@ final class snapshot_file {
             $sensitive = !empty($entry['sensitive']);
             $value = $sensitive ? ($secrets['item:' . $entry['key']] ?? null) : ($entry['value'] ?? null);
             $items[] = (object) ['itemkey' => $entry['key'], 'value' => $value === null ? null : (string) $value,
-                'sensitive' => $sensitive ? 1 : 0, 'environmental' => !empty($entry['environmental']) ? 1 : 0];
+                'issecret' => $sensitive ? 1 : 0, 'environmental' => !empty($entry['environmental']) ? 1 : 0];
         }
         $rules = [];
         foreach (($doc['rules'] ?? []) as $n => $entry) {
@@ -136,7 +136,7 @@ final class snapshot_file {
             $replace = $sensitive ? ($secrets['rule:' . $n] ?? '') : ($entry['replace'] ?? '');
             $rules[] = (object) ['type' => $type, 'keypattern' => (string) ($entry['keypattern'] ?? '*'),
                 'findvalue' => (string) ($entry['find'] ?? ''), 'replacevalue' => (string) $replace,
-                'sensitive' => $sensitive ? 1 : 0, 'enabled' => !isset($entry['enabled']) || !empty($entry['enabled']) ? 1 : 0];
+                'issecret' => $sensitive ? 1 : 0, 'enabled' => !isset($entry['enabled']) || !empty($entry['enabled']) ? 1 : 0];
         }
         return ['meta' => (array) ($doc['meta'] ?? []), 'items' => $items, 'rules' => $rules, 'locked' => $locked];
     }

@@ -72,7 +72,7 @@ if ($id) {
         get_string('after', 'tool_configkeeper'), get_string('status')];
     $policy = settings_reader::policy();
     foreach ($DB->get_records('tool_configkeeper_change', ['runid' => $id], 'itemkey') as $change) {
-        $secret = $change->sensitive || $policy->classify($change->itemkey, (string) $change->newvalue)[0];
+        $secret = $change->issecret || $policy->classify($change->itemkey, (string) $change->newvalue)[0];
         $table->data[] = [display::key($change->itemkey), display::value($change->oldvalue, $secret),
             display::value($change->newvalue, $secret),
             get_string('changestatus_' . $change->status, 'tool_configkeeper')

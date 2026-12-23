@@ -71,7 +71,7 @@ class snapshot_manager {
         $policy = $this->policy();
         $transaction = $DB->start_delegated_transaction();
         $snap = (object) [
-            'name' => $name, 'environment' => $environment, 'wwwroot' => $CFG->wwwroot, 'release' => $CFG->release ?? '',
+            'name' => $name, 'environment' => $environment, 'wwwroot' => $CFG->wwwroot, 'moodlerelease' => $CFG->release ?? '',
             'source' => $source, 'itemcount' => 0, 'note' => $note, 'userid' => $userid, 'timecreated' => time(),
         ];
         $snap->id = $DB->insert_record('tool_configkeeper_snap', $snap);
@@ -84,7 +84,7 @@ class snapshot_manager {
                 $batch[] = (object) [
                     'snapid' => $snap->id, 'itemkey' => $key,
                     'value' => $sensitive ? vault::seal($value) : $value,
-                    'sensitive' => $sensitive ? 1 : 0, 'environmental' => $environmental ? 1 : 0,
+                    'issecret' => $sensitive ? 1 : 0, 'environmental' => $environmental ? 1 : 0,
                 ];
                 $count++;
                 if (count($batch) >= 500) {
@@ -113,16 +113,16 @@ class snapshot_manager {
      * An item counts as a secret when it was saved as one, or when it is recognised as one today.
      *
      * @param int $snapid snapshot id
-     * @return \stdClass[] items with id, itemkey, value, sensitive, environmental
+     * @return \stdClass[] items with id, itemkey, value, issecret, environmental
      */
     public function items(int $snapid): array {
         global $DB;
         $items = $DB->get_records('tool_configkeeper_item', ['snapid' => $snapid], 'itemkey');
         foreach ($items as $item) {
-            if ($item->sensitive) {
+            if ($item->issecret) {
                 $item->value = vault::open($item->value);
             } else if ($this->policy()->classify($item->itemkey, (string) $item->value)[0]) {
-                $item->sensitive = 1;
+                $item->issecret = 1;
                 $item->environmental = 1;
             }
         }
@@ -137,12 +137,12 @@ class snapshot_manager {
     public function protect_stored_secrets(): int {
         global $DB;
         $count = 0;
-        $rs = $DB->get_recordset('tool_configkeeper_item', ['sensitive' => 0], 'id', 'id, itemkey, value');
+        $rs = $DB->get_recordset('tool_configkeeper_item', ['issecret' => 0], 'id', 'id, itemkey, value');
         foreach ($rs as $row) {
             if ($this->policy()->classify($row->itemkey, (string) $row->value)[0]) {
                 $DB->update_record('tool_configkeeper_item', (object) [
                     'id' => $row->id, 'value' => $row->value === null ? null : vault::seal($row->value),
-                    'sensitive' => 1, 'environmental' => 1,
+                    'issecret' => 1, 'environmental' => 1,
                 ]);
                 $count++;
             }
@@ -153,11 +153,11 @@ class snapshot_manager {
         foreach ($DB->get_records('tool_configkeeper_run', null, 'id', 'id, mapid') as $run) {
             $rules = $run->mapid ? (new map_repository())->rules((int) $run->mapid) : [];
             $secrets[$run->id] = array_column(
-                array_filter($rules, fn($r) => $r->sensitive && $r->replacevalue !== ''),
+                array_filter($rules, fn($r) => $r->issecret && $r->replacevalue !== ''),
                 'replacevalue'
             );
         }
-        $rs = $DB->get_recordset('tool_configkeeper_change', ['sensitive' => 0], 'id', 'id, runid, itemkey, oldvalue, newvalue');
+        $rs = $DB->get_recordset('tool_configkeeper_change', ['issecret' => 0], 'id', 'id, runid, itemkey, oldvalue, newvalue');
         foreach ($rs as $row) {
             $secret = $this->policy()->classify($row->itemkey, (string) $row->newvalue)[0];
             foreach ($secrets[$row->runid] ?? [] as $text) {
@@ -165,7 +165,7 @@ class snapshot_manager {
             }
             if ($secret) {
                 $DB->update_record('tool_configkeeper_change', (object) [
-                    'id' => $row->id, 'sensitive' => 1,
+                    'id' => $row->id, 'issecret' => 1,
                     'oldvalue' => $row->oldvalue === null ? null : vault::seal($row->oldvalue),
                     'newvalue' => $row->newvalue === null ? null : vault::seal($row->newvalue),
                 ]);
@@ -228,7 +228,7 @@ class snapshot_manager {
         $snap = $DB->get_record('tool_configkeeper_snap', ['id' => $snapid], '*', MUST_EXIST);
         $meta = [
             'name' => $snap->name, 'environment' => $snap->environment, 'wwwroot' => $snap->wwwroot,
-            'release' => $snap->release, 'created' => gmdate('c', $snap->timecreated),
+            'release' => $snap->moodlerelease, 'created' => gmdate('c', $snap->timecreated),
             'generator' => 'tool_configkeeper', 'note' => $snap->note,
         ];
         $rules = [];
@@ -265,18 +265,18 @@ class snapshot_manager {
             'name' => $name !== '' ? $name : ((string) ($meta['name'] ?? '')
                 ?: get_string('importedsnapshot', 'tool_configkeeper')),
             'environment' => (string) ($meta['environment'] ?? ''), 'wwwroot' => (string) ($meta['wwwroot'] ?? ''),
-            'release' => (string) ($meta['release'] ?? ''), 'source' => 'import', 'itemcount' => count($parsed['items']),
+            'moodlerelease' => (string) ($meta['release'] ?? ''), 'source' => 'import', 'itemcount' => count($parsed['items']),
             'note' => (string) ($meta['note'] ?? ''), 'userid' => $userid, 'timecreated' => time(),
         ];
         $snap->id = $DB->insert_record('tool_configkeeper_snap', $snap);
         $batch = [];
         foreach ($parsed['items'] as $item) {
             // The file may come from anywhere, so what this system knows to be a secret is one, whatever the file says.
-            $sensitive = $item->sensitive || $policy->classify($item->itemkey, (string) $item->value)[0];
+            $sensitive = $item->issecret || $policy->classify($item->itemkey, (string) $item->value)[0];
             $batch[] = (object) [
                 'snapid' => $snap->id, 'itemkey' => $item->itemkey,
                 'value' => ($sensitive && $item->value !== null) ? vault::seal($item->value) : $item->value,
-                'sensitive' => $sensitive ? 1 : 0, 'environmental' => ($sensitive || $item->environmental) ? 1 : 0,
+                'issecret' => $sensitive ? 1 : 0, 'environmental' => ($sensitive || $item->environmental) ? 1 : 0,
             ];
             if (count($batch) >= 500) {
                 $DB->insert_records('tool_configkeeper_item', $batch);

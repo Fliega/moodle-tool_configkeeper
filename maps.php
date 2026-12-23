@@ -86,7 +86,7 @@ if ($id) {
         $type = get_string('ruletype_' . $rule->type, 'tool_configkeeper');
         $table->data[] = [$n + 1, $rule->enabled ? $type : html_writer::tag('s', $type),
             html_writer::tag('code', s($rule->keypattern)),
-            html_writer::tag('code', s($rule->findvalue)), display::value($rule->replacevalue, (bool) $rule->sensitive), $actions];
+            html_writer::tag('code', s($rule->findvalue)), display::value($rule->replacevalue, (bool) $rule->issecret), $actions];
     }
     echo html_writer::table($table);
     if ($canedit) {

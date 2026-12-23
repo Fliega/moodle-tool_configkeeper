@@ -143,7 +143,7 @@ final class run_manager_test extends \advanced_testcase {
     private function import(array $settings): int {
         $items = [];
         foreach ($settings as $key => $value) {
-            $items[] = ['key' => $key, 'value' => $value, 'sensitive' => false, 'environmental' => true];
+            $items[] = ['key' => $key, 'value' => $value, 'issecret' => false, 'environmental' => true];
         }
         return (int) (new snapshot_manager())->import(json_encode(['format' => 1, 'items' => $items]), null, 'file')->id;
     }
@@ -201,13 +201,13 @@ final class run_manager_test extends \advanced_testcase {
         set_config('dbpass', 'REAL', 'enrol_database');
         $snapid = $this->import(['cfg:enrol_database/dbpass' => 'OTHER']);
         $item = $DB->get_record('tool_configkeeper_item', ['snapid' => $snapid]);
-        $this->assertEquals(1, $item->sensitive);
+        $this->assertEquals(1, $item->issecret);
         $this->assertNotEquals('OTHER', $item->value);
-        $this->assertTrue($this->rows($snapid)['cfg:enrol_database/dbpass']['sensitive']);
+        $this->assertTrue($this->rows($snapid)['cfg:enrol_database/dbpass']['issecret']);
 
         $run = (new run_manager())->apply($snapid, 0, policy::MODE_ALL, false, null, 2, false);
         $change = $DB->get_record('tool_configkeeper_change', ['runid' => $run->id]);
-        $this->assertEquals(1, $change->sensitive);
+        $this->assertEquals(1, $change->issecret);
         $this->assertNotEquals('REAL', $change->oldvalue);
         $this->assertNotEquals('OTHER', $change->newvalue);
         $this->assertSame('OTHER', get_config('enrol_database', 'dbpass'));
@@ -226,11 +226,11 @@ final class run_manager_test extends \advanced_testcase {
         $repo = new map_repository();
         $mapid = $repo->save_map((object) ['name' => 'map']);
         $repo->save_rule((object) ['mapid' => $mapid, 'ruletype' => 'override', 'keypattern' => 'cfg:auth_testplugin/colour',
-            'replacevalue' => 'HIDDEN', 'sensitive' => 1]);
+            'replacevalue' => 'HIDDEN', 'issecret' => 1]);
         $run = (new run_manager())->apply($snapid, $mapid, policy::MODE_ALL, false, null, 2, false);
         $this->assertSame('HIDDEN', get_config('auth_testplugin', 'colour'));
         $change = $DB->get_record('tool_configkeeper_change', ['runid' => $run->id]);
-        $this->assertEquals(1, $change->sensitive);
+        $this->assertEquals(1, $change->issecret);
         $this->assertStringNotContainsString('HIDDEN', $change->newvalue);
     }
 

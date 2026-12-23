@@ -117,7 +117,7 @@ function tool_configkeeper_print_plan(array $rows, bool $all): void {
         if (!$all && $row['status'] !== planner::CHANGE) {
             continue;
         }
-        $mask = fn($v) => $v === null ? '(none)' : ($row['sensitive'] ? '********' : $v);
+        $mask = fn($v) => $v === null ? '(none)' : ($row['issecret'] ? '********' : $v);
         echo str_pad($row['status'], 11) . $row['key'];
         if ($row['status'] === planner::CHANGE) {
             echo "\n            " . $mask($row['current']) . "\n         -> " . $mask($row['target']);

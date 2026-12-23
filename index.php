@@ -158,7 +158,7 @@ if (!$snaps) {
                 new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
                 s($snap->name)
             ),
-            s($snap->environment), s($snap->wwwroot), s($snap->release), $snap->itemcount,
+            s($snap->environment), s($snap->wwwroot), s($snap->moodlerelease), $snap->itemcount,
             get_string('source_' . $snap->source, 'tool_configkeeper'), userdate($snap->timecreated),
             implode(' · ', $links),
         ];

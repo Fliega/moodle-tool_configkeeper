@@ -45,7 +45,7 @@ final class planner_test extends \basic_testcase {
      * @return \stdClass
      */
     private function item(int $id, string $key, ?string $value, bool $sensitive = false, bool $env = true): \stdClass {
-        return (object) ['id' => $id, 'itemkey' => $key, 'value' => $value, 'sensitive' => $sensitive ? 1 : 0,
+        return (object) ['id' => $id, 'itemkey' => $key, 'value' => $value, 'issecret' => $sensitive ? 1 : 0,
             'environmental' => $env ? 1 : 0];
     }
 
@@ -204,25 +204,25 @@ final class planner_test extends \basic_testcase {
         $items = [$this->item(1, 'cfg:core/smtppass', 'x', false, false)];
         $rows = planner::plan($items, new array_target(['cfg:core/smtppass' => 'real']), [], new policy(), policy::MODE_ALL);
         $this->assertSame('change', $rows[0]['status']);
-        $this->assertTrue($rows[0]['sensitive']);
+        $this->assertTrue($rows[0]['issecret']);
     }
 
     public function test_value_from_a_secret_rule_is_hidden(): void {
         $items = [$this->item(1, 'cfg:a/colour', 'blue of A', false, false)];
         $target = new array_target(['cfg:a/colour' => 'red']);
         $override = ['type' => 'override', 'keypattern' => 'cfg:a/colour', 'findvalue' => '', 'replacevalue' => 'HIDDEN'];
-        $rows = planner::plan($items, $target, [$override + ['sensitive' => 1]], new policy(), policy::MODE_ALL);
-        $this->assertTrue($rows[0]['sensitive']);
+        $rows = planner::plan($items, $target, [$override + ['issecret' => 1]], new policy(), policy::MODE_ALL);
+        $this->assertTrue($rows[0]['issecret']);
         $rows = planner::plan($items, $target, [$override], new policy(), policy::MODE_ALL);
-        $this->assertFalse($rows[0]['sensitive']);
+        $this->assertFalse($rows[0]['issecret']);
 
         // The secret rule is not the last one that changes the value.
         $rules = [
-            ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'blue', 'replacevalue' => 'HIDDEN', 'sensitive' => 1],
-            ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'of A', 'replacevalue' => 'of B', 'sensitive' => 0],
+            ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'blue', 'replacevalue' => 'HIDDEN', 'issecret' => 1],
+            ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'of A', 'replacevalue' => 'of B', 'issecret' => 0],
         ];
         $rows = planner::plan($items, $target, $rules, new policy(), policy::MODE_ALL);
         $this->assertSame('HIDDEN of B', $rows[0]['target']);
-        $this->assertTrue($rows[0]['sensitive']);
+        $this->assertTrue($rows[0]['issecret']);
     }
 }

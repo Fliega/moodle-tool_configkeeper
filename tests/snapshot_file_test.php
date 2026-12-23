@@ -36,8 +36,8 @@ final class snapshot_file_test extends \basic_testcase {
      */
     private function items(): array {
         return [
-            (object) ['itemkey' => 'cfg:auth_x/url', 'value' => 'https://live.example.com', 'sensitive' => 0, 'environmental' => 1],
-            (object) ['itemkey' => 'cfg:auth_x/clientsecret', 'value' => 'S3CRET', 'sensitive' => 1, 'environmental' => 1],
+            (object) ['itemkey' => 'cfg:auth_x/url', 'value' => 'https://live.example.com', 'issecret' => 0, 'environmental' => 1],
+            (object) ['itemkey' => 'cfg:auth_x/clientsecret', 'value' => 'S3CRET', 'issecret' => 1, 'environmental' => 1],
         ];
     }
 
@@ -49,9 +49,9 @@ final class snapshot_file_test extends \basic_testcase {
     private function rules(): array {
         return [
             (object) ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'a.com', 'replacevalue' => 'b.com',
-                'sensitive' => 0, 'enabled' => 1],
+                'issecret' => 0, 'enabled' => 1],
             (object) ['type' => 'override', 'keypattern' => 'cfg:x/key', 'findvalue' => '', 'replacevalue' => 'KEY',
-                'sensitive' => 1, 'enabled' => 1],
+                'issecret' => 1, 'enabled' => 1],
         ];
     }
 
@@ -72,13 +72,19 @@ final class snapshot_file_test extends \basic_testcase {
         $this->assertStringContainsString('https://live.example.com', $json);
     }
 
+    public function test_keys_in_the_file_stay_the_same(): void {
+        $doc = json_decode(snapshot_file::build([], $this->items(), $this->rules(), null), true);
+        $this->assertSame([false, true], array_column($doc['items'], 'sensitive'));
+        $this->assertSame([false, true], array_column($doc['rules'], 'sensitive'));
+    }
+
     public function test_without_passphrase_secrets_are_left_out(): void {
         $json = snapshot_file::build([], $this->items(), $this->rules(), null);
         $this->assertStringNotContainsString('S3CRET', $json);
         $this->assertStringNotContainsString('"secrets"', $json);
         $parsed = snapshot_file::parse($json, null);
         $this->assertNull($parsed['items'][1]->value);
-        $this->assertSame(1, $parsed['items'][1]->sensitive);
+        $this->assertSame(1, $parsed['items'][1]->issecret);
         $this->assertSame('', $parsed['rules'][1]->replacevalue);
     }
 

@@ -38,7 +38,7 @@ class map_repository {
      * The rules of a map in the order they run. Secret replacement values are opened.
      *
      * @param int $mapid map id
-     * @return \stdClass[] rules with type, keypattern, findvalue, replacevalue, sensitive, enabled
+     * @return \stdClass[] rules with type, keypattern, findvalue, replacevalue, issecret, enabled
      */
     public function rules(int $mapid): array {
         global $DB;
@@ -47,8 +47,8 @@ class map_repository {
             $out[] = (object) [
                 'id' => $row->id, 'type' => $row->ruletype, 'keypattern' => $row->keypattern,
                 'findvalue' => (string) $row->findvalue,
-                'replacevalue' => $row->sensitive ? (string) vault::open($row->replacevalue) : (string) $row->replacevalue,
-                'sensitive' => $row->sensitive, 'enabled' => $row->enabled,
+                'replacevalue' => $row->issecret ? (string) vault::open($row->replacevalue) : (string) $row->replacevalue,
+                'issecret' => $row->issecret, 'enabled' => $row->enabled,
             ];
         }
         return $out;
@@ -90,7 +90,7 @@ class map_repository {
      *
      * When a rule stays secret and comes without a replacement value, the stored one is kept.
      *
-     * @param \stdClass $data mapid, ruletype, keypattern, findvalue, replacevalue, sensitive, enabled, optionally id
+     * @param \stdClass $data mapid, ruletype, keypattern, findvalue, replacevalue, issecret, enabled, optionally id
      * @return int rule id
      */
     public function save_rule(\stdClass $data): int {
@@ -98,15 +98,15 @@ class map_repository {
         $record = (object) [
             'mapid' => $data->mapid, 'ruletype' => $data->ruletype, 'keypattern' => trim($data->keypattern) ?: '*',
             'findvalue' => $data->findvalue ?? '',
-            'replacevalue' => !empty($data->sensitive) && ($data->replacevalue ?? '') !== ''
+            'replacevalue' => !empty($data->issecret) && ($data->replacevalue ?? '') !== ''
                 ? vault::seal($data->replacevalue) : ($data->replacevalue ?? ''),
-            'sensitive' => !empty($data->sensitive) ? 1 : 0, 'enabled' => isset($data->enabled) ? (int) (bool) $data->enabled : 1,
+            'issecret' => !empty($data->issecret) ? 1 : 0, 'enabled' => isset($data->enabled) ? (int) (bool) $data->enabled : 1,
         ];
         if (!empty($data->id)) {
             $record->id = $data->id;
-            if ($record->sensitive && $record->replacevalue === '') {
-                $old = $DB->get_record('tool_configkeeper_rule', ['id' => $data->id], 'id, replacevalue, sensitive', MUST_EXIST);
-                $record->replacevalue = $old->sensitive ? $old->replacevalue : '';
+            if ($record->issecret && $record->replacevalue === '') {
+                $old = $DB->get_record('tool_configkeeper_rule', ['id' => $data->id], 'id, replacevalue, issecret', MUST_EXIST);
+                $record->replacevalue = $old->issecret ? $old->replacevalue : '';
             }
             $DB->update_record('tool_configkeeper_rule', $record);
             return (int) $data->id;
@@ -130,7 +130,7 @@ class map_repository {
      * Creates a map from parsed rules, for example from an import.
      *
      * @param string $name map name
-     * @param \stdClass[] $rules rules with type, keypattern, findvalue, replacevalue, sensitive, enabled
+     * @param \stdClass[] $rules rules with type, keypattern, findvalue, replacevalue, issecret, enabled
      * @return int map id
      */
     public function create_with_rules(string $name, array $rules): int {
@@ -139,7 +139,7 @@ class map_repository {
             $this->save_rule((object) [
                 'mapid' => $mapid, 'ruletype' => $rule->type, 'keypattern' => $rule->keypattern,
                 'findvalue' => $rule->findvalue, 'replacevalue' => $rule->replacevalue,
-                'sensitive' => $rule->sensitive, 'enabled' => $rule->enabled,
+                'issecret' => $rule->issecret, 'enabled' => $rule->enabled,
             ]);
         }
         return $mapid;

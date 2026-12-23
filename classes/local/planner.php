@@ -67,13 +67,13 @@ final class planner {
     /**
      * Builds the plan.
      *
-     * @param array $items snapshot items with id, itemkey, value (null if unknown), sensitive, environmental
+     * @param array $items snapshot items with id, itemkey, value (null if unknown), issecret, environmental
      * @param target $target the system to compare with
      * @param array $rules map rules
      * @param policy $policy never-touch and scope rules
      * @param string $mode one of the policy MODE constants
      * @param bool $reverse apply the map backwards
-     * @return array rows with id, key, status, current, target, original, rule, sensitive, environmental
+     * @return array rows with id, key, status, current, target, original, rule, issecret, environmental
      */
     public static function plan(
         array $items,
@@ -94,7 +94,7 @@ final class planner {
                 'target' => null,
                 'original' => $item->value,
                 'rule' => null,
-                'sensitive' => !empty($item->sensitive) || $policy->classify($item->itemkey, (string) $item->value)[0],
+                'issecret' => !empty($item->issecret) || $policy->classify($item->itemkey, (string) $item->value)[0],
                 'environmental' => !empty($item->environmental),
             ];
             $row['status'] = self::decide($row, $item, $target, $rules, $policy, $mode, $reverse);
@@ -132,7 +132,7 @@ final class planner {
         }
         $result = translator::apply($item->itemkey, $item->value, $rules, $reverse);
         $row['rule'] = $result['rule'];
-        $row['sensitive'] = $row['sensitive'] || $result['sensitive'];
+        $row['issecret'] = $row['issecret'] || $result['issecret'];
         if ($result['action'] === translator::ACT_SKIP) {
             return self::SKIPPED;
         }

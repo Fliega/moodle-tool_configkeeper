@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (alpha)
+
+- Works on MySQL and MariaDB. Two column names are reserved words there, so snapshots, rules and the history could not
+  be saved. The upgrade renames the columns and keeps existing data. Export files do not change
+
 ## 0.1.1 (alpha)
 Security fixes. Please update, then look through the snapshots and export files you already have.
 

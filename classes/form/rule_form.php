@@ -62,9 +62,9 @@ class rule_form extends \moodleform {
             $mform->addElement('static', 'secretkept', '', get_string('rulesecretkept', 'tool_configkeeper'));
         }
 
-        $mform->addElement('advcheckbox', 'sensitive', get_string('rulesensitive', 'tool_configkeeper'));
-        $mform->addHelpButton('sensitive', 'rulesensitive', 'tool_configkeeper');
-        $mform->hideIf('sensitive', 'ruletype', 'eq', translator::SKIP);
+        $mform->addElement('advcheckbox', 'issecret', get_string('rulesensitive', 'tool_configkeeper'));
+        $mform->addHelpButton('issecret', 'rulesensitive', 'tool_configkeeper');
+        $mform->hideIf('issecret', 'ruletype', 'eq', translator::SKIP);
 
         $mform->addElement('advcheckbox', 'enabled', get_string('enabled', 'tool_configkeeper'));
         $mform->setDefault('enabled', 1);
@@ -78,7 +78,7 @@ class rule_form extends \moodleform {
      */
     private function has_secret(): bool {
         $rule = $this->_customdata['rule'] ?? null;
-        return $rule && $rule->sensitive && $rule->replacevalue !== '';
+        return $rule && $rule->issecret && $rule->replacevalue !== '';
     }
 
     /**
@@ -93,8 +93,8 @@ class rule_form extends \moodleform {
             return;
         }
         $this->set_data(['id' => $rule->id, 'mapid' => $mapid, 'ruletype' => $rule->type, 'keypattern' => $rule->keypattern,
-            'findvalue' => $rule->findvalue, 'replacevalue' => $rule->sensitive ? '' : $rule->replacevalue,
-            'sensitive' => $rule->sensitive, 'enabled' => $rule->enabled]);
+            'findvalue' => $rule->findvalue, 'replacevalue' => $rule->issecret ? '' : $rule->replacevalue,
+            'issecret' => $rule->issecret, 'enabled' => $rule->enabled]);
     }
 
     #[\Override]
@@ -107,7 +107,7 @@ class rule_form extends \moodleform {
         if ($type === translator::REGEX && trim($data['findvalue']) !== '' && !translator::valid_regex($data['findvalue'])) {
             $errors['findvalue'] = get_string('error_badregex', 'tool_configkeeper');
         }
-        $kept = $this->has_secret() && !empty($data['sensitive']);
+        $kept = $this->has_secret() && !empty($data['issecret']);
         if ($type === translator::OVERRIDE && $data['replacevalue'] === '' && !$kept) {
             $errors['replacevalue'] = get_string('required');
         }
