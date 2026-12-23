@@ -27,8 +27,8 @@ class snapshot_manager {
     /** @var live_target the system to read from */
     private live_target $target;
 
-    /** @var policy the policy used to flag items */
-    private policy $policy;
+    /** @var policy|null the policy used to flag items, null until the configured one is needed */
+    private ?policy $policy;
 
     /**
      * Constructor.
@@ -38,7 +38,16 @@ class snapshot_manager {
      */
     public function __construct(?live_target $target = null, ?policy $policy = null) {
         $this->target = $target ?? new live_target();
-        $this->policy = $policy ?? settings_reader::policy();
+        $this->policy = $policy;
+    }
+
+    /**
+     * The policy in use.
+     *
+     * @return policy
+     */
+    private function policy(): policy {
+        return $this->policy ??= settings_reader::policy();
     }
 
     /**
@@ -51,9 +60,15 @@ class snapshot_manager {
      * @param string $source capture or auto
      * @return \stdClass the snapshot record, with a warnings array
      */
-    public function capture(string $name, string $environment = '', string $note = '', int $userid = 0,
-            string $source = 'capture'): \stdClass {
+    public function capture(
+        string $name,
+        string $environment = '',
+        string $note = '',
+        int $userid = 0,
+        string $source = 'capture'
+    ): \stdClass {
         global $DB, $CFG;
+        $policy = $this->policy();
         $transaction = $DB->start_delegated_transaction();
         $snap = (object) [
             'name' => $name, 'environment' => $environment, 'wwwroot' => $CFG->wwwroot, 'release' => $CFG->release ?? '',
@@ -65,7 +80,7 @@ class snapshot_manager {
         $count = 0;
         foreach ($this->target->adapters() as $adapter) {
             foreach ($adapter->collect() as $key => $value) {
-                [$sensitive, $environmental] = $this->policy->classify($key, $value);
+                [$sensitive, $environmental] = $policy->classify($key, $value);
                 $batch[] = (object) [
                     'snapid' => $snap->id, 'itemkey' => $key,
                     'value' => $sensitive ? vault::seal($value) : $value,
@@ -95,6 +110,8 @@ class snapshot_manager {
     /**
      * Reads the items of a snapshot. Secrets are opened, those that cannot be opened come back as null.
      *
+     * An item counts as a secret when it was saved as one, or when it is recognised as one today.
+     *
      * @param int $snapid snapshot id
      * @return \stdClass[] items with id, itemkey, value, sensitive, environmental
      */
@@ -104,9 +121,59 @@ class snapshot_manager {
         foreach ($items as $item) {
             if ($item->sensitive) {
                 $item->value = vault::open($item->value);
+            } else if ($this->policy()->classify($item->itemkey, (string) $item->value)[0]) {
+                $item->sensitive = 1;
+                $item->environmental = 1;
             }
         }
         return $items;
+    }
+
+    /**
+     * Encrypts stored values that are recognised as secrets now, but were not when they were saved.
+     *
+     * @return int how many rows were changed
+     */
+    public function protect_stored_secrets(): int {
+        global $DB;
+        $count = 0;
+        $rs = $DB->get_recordset('tool_configkeeper_item', ['sensitive' => 0], 'id', 'id, itemkey, value');
+        foreach ($rs as $row) {
+            if ($this->policy()->classify($row->itemkey, (string) $row->value)[0]) {
+                $DB->update_record('tool_configkeeper_item', (object) [
+                    'id' => $row->id, 'value' => $row->value === null ? null : vault::seal($row->value),
+                    'sensitive' => 1, 'environmental' => 1,
+                ]);
+                $count++;
+            }
+        }
+        $rs->close();
+
+        $secrets = [];
+        foreach ($DB->get_records('tool_configkeeper_run', null, 'id', 'id, mapid') as $run) {
+            $rules = $run->mapid ? (new map_repository())->rules((int) $run->mapid) : [];
+            $secrets[$run->id] = array_column(
+                array_filter($rules, fn($r) => $r->sensitive && $r->replacevalue !== ''),
+                'replacevalue'
+            );
+        }
+        $rs = $DB->get_recordset('tool_configkeeper_change', ['sensitive' => 0], 'id', 'id, runid, itemkey, oldvalue, newvalue');
+        foreach ($rs as $row) {
+            $secret = $this->policy()->classify($row->itemkey, (string) $row->newvalue)[0];
+            foreach ($secrets[$row->runid] ?? [] as $text) {
+                $secret = $secret || strpos((string) $row->newvalue, $text) !== false;
+            }
+            if ($secret) {
+                $DB->update_record('tool_configkeeper_change', (object) [
+                    'id' => $row->id, 'sensitive' => 1,
+                    'oldvalue' => $row->oldvalue === null ? null : vault::seal($row->oldvalue),
+                    'newvalue' => $row->newvalue === null ? null : vault::seal($row->newvalue),
+                ]);
+                $count++;
+            }
+        }
+        $rs->close();
+        return $count;
     }
 
     /**
@@ -170,7 +237,12 @@ class snapshot_manager {
             $meta['map'] = $map->name;
             $rules = (new map_repository())->rules($mapid);
         }
-        return snapshot_file::build($meta, $this->items($snapid), $rules, $passphrase);
+        $json = snapshot_file::build($meta, $this->items($snapid), $rules, $passphrase);
+        \tool_configkeeper\event\snapshot_exported::create([
+            'context' => \context_system::instance(), 'objectid' => $snap->id,
+            'other' => ['secrets' => $passphrase !== null && $passphrase !== ''],
+        ])->trigger();
+        return $json;
     }
 
     /**
@@ -186,6 +258,7 @@ class snapshot_manager {
     public function import(string $json, ?string $passphrase, string $name = '', int $userid = 0): \stdClass {
         global $DB;
         $parsed = snapshot_file::parse($json, $passphrase);
+        $policy = $this->policy();
         $meta = $parsed['meta'];
         $transaction = $DB->start_delegated_transaction();
         $snap = (object) [
@@ -198,10 +271,12 @@ class snapshot_manager {
         $snap->id = $DB->insert_record('tool_configkeeper_snap', $snap);
         $batch = [];
         foreach ($parsed['items'] as $item) {
+            // The file may come from anywhere, so what this system knows to be a secret is one, whatever the file says.
+            $sensitive = $item->sensitive || $policy->classify($item->itemkey, (string) $item->value)[0];
             $batch[] = (object) [
                 'snapid' => $snap->id, 'itemkey' => $item->itemkey,
-                'value' => ($item->sensitive && $item->value !== null) ? vault::seal($item->value) : $item->value,
-                'sensitive' => $item->sensitive, 'environmental' => $item->environmental,
+                'value' => ($sensitive && $item->value !== null) ? vault::seal($item->value) : $item->value,
+                'sensitive' => $sensitive ? 1 : 0, 'environmental' => ($sensitive || $item->environmental) ? 1 : 0,
             ];
             if (count($batch) >= 500) {
                 $DB->insert_records('tool_configkeeper_item', $batch);
@@ -214,10 +289,15 @@ class snapshot_manager {
         $snap->mapid = 0;
         if ($parsed['rules']) {
             $label = (string) ($meta['map'] ?? $snap->name);
-            $snap->mapid = (new map_repository())->create_with_rules($label . ' (' . userdate(time(), '%Y-%m-%d %H:%M') . ')',
-                $parsed['rules']);
+            $snap->mapid = (new map_repository())->create_with_rules(
+                $label . ' (' . userdate(time(), '%Y-%m-%d %H:%M') . ')',
+                $parsed['rules']
+            );
         }
         $transaction->allow_commit();
+        \tool_configkeeper\event\snapshot_imported::create([
+            'context' => \context_system::instance(), 'objectid' => $snap->id, 'other' => ['items' => $snap->itemcount],
+        ])->trigger();
         $snap->locked = $parsed['locked'];
         return $snap;
     }

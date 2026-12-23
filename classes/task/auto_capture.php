@@ -35,8 +35,13 @@ class auto_capture extends \core\task\scheduled_task {
     #[\Override]
     public function execute() {
         $manager = new snapshot_manager();
-        $manager->capture(get_string('autosnapshotname', 'tool_configkeeper', userdate(time(), '%Y-%m-%d')),
-            settings_reader::environment(), '', 0, 'auto');
+        $manager->capture(
+            get_string('autosnapshotname', 'tool_configkeeper', userdate(time(), '%Y-%m-%d')),
+            settings_reader::environment(),
+            '',
+            0,
+            'auto'
+        );
         $keep = (int) get_config('tool_configkeeper', 'autokeep') ?: 7;
         $manager->prune_auto($keep);
     }

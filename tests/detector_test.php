@@ -29,20 +29,28 @@ use tool_configkeeper\local\detector;
  */
 final class detector_test extends \basic_testcase {
     public function test_secret_names(): void {
-        foreach (['clientsecret', 'apikey', 'smtppass', 'password', 'accesstoken', 'privatekey'] as $name) {
+        foreach (
+            ['clientsecret', 'apikey', 'smtppass', 'password', 'accesstoken', 'privatekey', 'bind_pw', 'dbpass',
+                'pass', 'messageinbound_hostpass', 'airnotifieraccesskey'] as $name
+        ) {
             $this->assertTrue(detector::is_secret_name($name), $name);
         }
     }
 
     public function test_policy_like_names_are_not_secrets(): void {
-        foreach (['minpasswordlength', 'passwordpolicy', 'tokenlifetime', 'passwordreuselimit', 'forgottenpassword'] as $name) {
+        foreach (
+            ['minpasswordlength', 'passwordpolicy', 'tokenlifetime', 'passwordreuselimit', 'forgottenpassword',
+                'gradepass', 'proxybypass', 'passthrough', 'pwa'] as $name
+        ) {
             $this->assertFalse(detector::is_secret_name($name), $name);
         }
     }
 
     public function test_values_that_look_environmental(): void {
-        foreach (['https://staging.example.com/x', 'ldap://ldap.local:389', 'a@b.org', '10.0.0.5', '10.0.0.5:8080',
-                'mail.example.org', 'cdn.example.org/path'] as $value) {
+        foreach (
+            ['https://staging.example.com/x', 'ldap://ldap.local:389', 'a@b.org', '10.0.0.5', '10.0.0.5:8080',
+                'mail.example.org', 'cdn.example.org/path'] as $value
+        ) {
             $this->assertTrue(detector::value_looks_environmental($value), $value);
         }
     }

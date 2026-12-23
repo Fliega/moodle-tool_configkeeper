@@ -7,7 +7,7 @@ classes/local     the logic: keys, detector, policy, translator, planner, file f
 classes/adapter   one adapter per place settings live (config, OAuth 2, LTI)
 classes/form      Moodle forms
 classes/output    small display helpers
-classes/event     the three events
+classes/event     the events
 classes/task      the optional nightly snapshot
 classes/privacy   privacy provider
 cli/keeper.php    command line tool
@@ -40,7 +40,7 @@ vendor/bin/phpunit --testsuite tool_configkeeper_testsuite
 
 ## Status of the checks
 
-- **Run here:** PHP syntax check on every file, the 63 plain-PHP tests, XML validity of `install.xml`, language string audit, line length.
+- **Run here:** PHP syntax check on every file, the plain-PHP tests, XML validity of `install.xml`, language string audit, line length.
 - **Never run:** the database tests, phpcs, phpdoc, the CI workflow, the web pages, the CLI against a real Moodle. Expect findings on the first CI run.
 
 ## Soft spots to check first

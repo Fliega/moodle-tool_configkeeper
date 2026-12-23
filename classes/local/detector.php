@@ -30,7 +30,7 @@ namespace tool_configkeeper\local;
 final class detector {
     /** @var string Name fragments that mark a secret. */
     private const SECRET = '~(password|passwd|passphrase|secret|token|apikey|api_key|privatekey|private_key|'
-        . 'signingkey|credential|smtppass|salt)~i';
+        . 'signingkey|accesskey|credential|salt|(^|_)pw$|(?<!by|com|grade)pass$)~i';
 
     /** @var string Name fragments that say a "secret-looking" name is really a policy or a number. */
     private const NOT_SECRET = '~(policy|length|reuse|lockout|expir|lifetime|duration|timeout|limit|digits|'

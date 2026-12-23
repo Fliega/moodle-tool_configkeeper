@@ -16,6 +16,8 @@
 
 namespace tool_configkeeper;
 
+use tool_configkeeper\local\map_repository;
+use tool_configkeeper\local\setting_types;
 use tool_configkeeper\local\snapshot_manager;
 use tool_configkeeper\local\vault;
 
@@ -27,6 +29,9 @@ use tool_configkeeper\local\vault;
  * @copyright  2026 Fliega <https://github.com/Fliega>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_configkeeper\local\snapshot_manager
+ * @covers     \tool_configkeeper\local\setting_types
+ * @covers     \tool_configkeeper\event\snapshot_exported
+ * @covers     \tool_configkeeper\event\snapshot_imported
  */
 final class snapshot_manager_test extends \advanced_testcase {
     public function test_capture_saves_settings_and_flags_them(): void {
@@ -110,5 +115,83 @@ final class snapshot_manager_test extends \advanced_testcase {
         $snap = $manager->capture('x');
         $manager->delete($snap->id);
         $this->assertFalse($DB->record_exists('tool_configkeeper_item', ['snapid' => $snap->id]));
+    }
+
+    public function test_password_fields_of_admin_pages_are_secrets(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('pin', '1234', 'auth_testplugin');
+        $page = new \admin_settingpage('tool_configkeeper_testpage', 'Test');
+        $root = admin_get_root(true, true);
+        $page->add(new \admin_setting_configpasswordunmask('auth_testplugin/pin', 'Pin', '', ''));
+        $page->add(new \admin_setting_configexecutable('auth_testplugin/converter', 'Converter', '', ''));
+        $root->add('root', $page);
+        $secrets = setting_types::secrets();
+        $paths = setting_types::paths();
+        $manager = new snapshot_manager();
+        $items = array_column($manager->items($manager->capture('x')->id), null, 'itemkey');
+        admin_get_root(true, true);
+
+        $this->assertContains('cfg:auth_testplugin/pin', $secrets);
+        $this->assertNotContains('cfg:auth_testplugin/converter', $secrets);
+        $this->assertContains('cfg:auth_testplugin/converter', $paths);
+        $this->assertEquals(1, $items['cfg:auth_testplugin/pin']->sensitive);
+    }
+
+    public function test_stored_secrets_are_protected_afterwards(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('bind_pw', 'S3CRET', 'auth_ldap');
+        $manager = new snapshot_manager();
+        $snap = $manager->capture('old');
+        $conditions = ['snapid' => $snap->id, 'itemkey' => 'cfg:auth_ldap/bind_pw'];
+        $id = $DB->get_field('tool_configkeeper_item', 'id', $conditions, MUST_EXIST);
+
+        // The way earlier versions stored it.
+        $DB->update_record('tool_configkeeper_item', (object) ['id' => $id, 'value' => 'S3CRET', 'sensitive' => 0,
+            'environmental' => 0]);
+        $repo = new map_repository();
+        $mapid = $repo->save_map((object) ['name' => 'map']);
+        $repo->save_rule((object) ['mapid' => $mapid, 'ruletype' => 'override', 'keypattern' => 'cfg:a/colour',
+            'replacevalue' => 'HIDDEN', 'sensitive' => 1]);
+        $runid = $DB->insert_record('tool_configkeeper_run', (object) ['mapid' => $mapid]);
+        foreach (['cfg:auth_db/pass' => 'S3CRET', 'cfg:a/colour' => 'HIDDEN', 'cfg:a/size' => 'big'] as $key => $value) {
+            $DB->insert_record('tool_configkeeper_change', (object) ['runid' => $runid, 'itemkey' => $key, 'oldvalue' => 'old',
+                'newvalue' => $value]);
+        }
+
+        // It is hidden and left out of files at once, and encrypted by the upgrade.
+        $this->assertStringNotContainsString('S3CRET', $manager->export($snap->id, null));
+        $this->assertSame(3, $manager->protect_stored_secrets());
+        $item = $DB->get_record('tool_configkeeper_item', ['id' => $id]);
+        $this->assertEquals([1, 1], [$item->sensitive, $item->environmental]);
+        $this->assertSame('S3CRET', vault::open($item->value));
+        $this->assertNotEquals('S3CRET', $item->value);
+        $changes = $DB->get_records('tool_configkeeper_change', ['runid' => $runid], '', 'itemkey, sensitive, oldvalue, newvalue');
+        $this->assertSame('S3CRET', vault::open($changes['cfg:auth_db/pass']->newvalue));
+        $this->assertNotEquals('S3CRET', $changes['cfg:auth_db/pass']->newvalue);
+        $this->assertSame('HIDDEN', vault::open($changes['cfg:a/colour']->newvalue));
+        $this->assertNotEquals('HIDDEN', $changes['cfg:a/colour']->newvalue);
+        $this->assertEquals(0, $changes['cfg:a/size']->sensitive);
+        $this->assertSame('big', $changes['cfg:a/size']->newvalue);
+        $this->assertSame(0, $manager->protect_stored_secrets());
+    }
+
+    public function test_export_and_import_are_logged(): void {
+        $this->resetAfterTest();
+        $manager = new snapshot_manager();
+        $snap = $manager->capture('x');
+        $sink = $this->redirectEvents();
+        $manager->export($snap->id, null);
+        $json = $manager->export($snap->id, 'pw');
+        $imported = $manager->import($json, 'pw');
+        $events = array_values(array_filter($sink->get_events(), fn($e) => $e->component === 'tool_configkeeper'));
+        $sink->close();
+        $this->assertCount(3, $events);
+        $this->assertInstanceOf(event\snapshot_exported::class, $events[0]);
+        $this->assertFalse($events[0]->other['secrets']);
+        $this->assertTrue($events[1]->other['secrets']);
+        $this->assertInstanceOf(event\snapshot_imported::class, $events[2]);
+        $this->assertEquals($imported->id, $events[2]->objectid);
     }
 }

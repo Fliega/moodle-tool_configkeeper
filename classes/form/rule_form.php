@@ -58,6 +58,9 @@ class rule_form extends \moodleform {
         $mform->addElement('text', 'replacevalue', get_string('replacevalue', 'tool_configkeeper'), ['size' => 50]);
         $mform->setType('replacevalue', PARAM_RAW);
         $mform->hideIf('replacevalue', 'ruletype', 'eq', translator::SKIP);
+        if ($this->has_secret()) {
+            $mform->addElement('static', 'secretkept', '', get_string('rulesecretkept', 'tool_configkeeper'));
+        }
 
         $mform->addElement('advcheckbox', 'sensitive', get_string('rulesensitive', 'tool_configkeeper'));
         $mform->addHelpButton('sensitive', 'rulesensitive', 'tool_configkeeper');
@@ -66,6 +69,32 @@ class rule_form extends \moodleform {
         $mform->addElement('advcheckbox', 'enabled', get_string('enabled', 'tool_configkeeper'));
         $mform->setDefault('enabled', 1);
         $this->add_action_buttons(true);
+    }
+
+    /**
+     * Does the rule being edited already have a secret value?
+     *
+     * @return bool
+     */
+    private function has_secret(): bool {
+        $rule = $this->_customdata['rule'] ?? null;
+        return $rule && $rule->sensitive && $rule->replacevalue !== '';
+    }
+
+    /**
+     * Fills the form with the rule being edited. A secret value is never sent to the browser.
+     *
+     * @param int $mapid map id
+     */
+    public function set_rule(int $mapid): void {
+        $rule = $this->_customdata['rule'] ?? null;
+        if (!$rule) {
+            $this->set_data(['mapid' => $mapid]);
+            return;
+        }
+        $this->set_data(['id' => $rule->id, 'mapid' => $mapid, 'ruletype' => $rule->type, 'keypattern' => $rule->keypattern,
+            'findvalue' => $rule->findvalue, 'replacevalue' => $rule->sensitive ? '' : $rule->replacevalue,
+            'sensitive' => $rule->sensitive, 'enabled' => $rule->enabled]);
     }
 
     #[\Override]
@@ -78,7 +107,8 @@ class rule_form extends \moodleform {
         if ($type === translator::REGEX && trim($data['findvalue']) !== '' && !translator::valid_regex($data['findvalue'])) {
             $errors['findvalue'] = get_string('error_badregex', 'tool_configkeeper');
         }
-        if ($type === translator::OVERRIDE && $data['replacevalue'] === '') {
+        $kept = $this->has_secret() && !empty($data['sensitive']);
+        if ($type === translator::OVERRIDE && $data['replacevalue'] === '' && !$kept) {
             $errors['replacevalue'] = get_string('required');
         }
         if (trim($data['keypattern']) === '') {

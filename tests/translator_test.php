@@ -28,6 +28,11 @@ use tool_configkeeper\local\translator;
  * @covers     \tool_configkeeper\local\translator
  */
 final class translator_test extends \basic_testcase {
+    /**
+     * A rule that replaces the address of a test site.
+     *
+     * @return array
+     */
     private function host_rule(): array {
         return ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'staging.example.com',
             'replacevalue' => 'www.example.com'];
@@ -116,7 +121,7 @@ final class translator_test extends \basic_testcase {
     public function test_serialised_values_keep_valid_lengths(): void {
         $value = serialize(['url' => 'https://staging.example.com/a', 'n' => 5]);
         $out = translator::replace_text('staging.example.com', 'live.example.org', $value);
-        $this->assertSame(['url' => 'https://live.example.org/a', 'n' => 5], unserialize($out));
+        $this->assertSame(serialize(['url' => 'https://live.example.org/a', 'n' => 5]), $out);
     }
 
     public function test_serialised_objects_are_left_alone(): void {

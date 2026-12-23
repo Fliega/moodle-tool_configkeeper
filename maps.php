@@ -54,8 +54,12 @@ if ($canedit && ($deletemap || $deleterule)) {
 $form = new map_form($listurl);
 if ($canedit && ($data = $form->get_data())) {
     $newid = $repo->save_map($data);
-    redirect(new moodle_url($listurl, ['id' => $newid]), get_string('saved', 'tool_configkeeper'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url($listurl, ['id' => $newid]),
+        get_string('saved', 'tool_configkeeper'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 echo $OUTPUT->header();
@@ -73,8 +77,10 @@ if ($id) {
     foreach ($repo->rules($id) as $n => $rule) {
         $actions = '';
         if ($canedit) {
-            $actions = html_writer::link(new moodle_url('/admin/tool/configkeeper/rule.php', ['mapid' => $id, 'id' => $rule->id]),
-                get_string('edit')) . ' · ' . html_writer::link(new moodle_url($url, ['deleterule' => $rule->id,
+            $actions = html_writer::link(
+                new moodle_url('/admin/tool/configkeeper/rule.php', ['mapid' => $id, 'id' => $rule->id]),
+                get_string('edit')
+            ) . ' · ' . html_writer::link(new moodle_url($url, ['deleterule' => $rule->id,
                 'sesskey' => sesskey()]), get_string('delete'));
         }
         $type = get_string('ruletype_' . $rule->type, 'tool_configkeeper');
@@ -84,10 +90,16 @@ if ($id) {
     }
     echo html_writer::table($table);
     if ($canedit) {
-        echo html_writer::tag('p', html_writer::link(new moodle_url('/admin/tool/configkeeper/rule.php', ['mapid' => $id]),
-            get_string('addrule', 'tool_configkeeper'), ['class' => 'btn btn-primary']) . ' '
-            . html_writer::link(new moodle_url($url, ['deletemap' => $id, 'sesskey' => sesskey()]),
-            get_string('deletemap', 'tool_configkeeper'), ['class' => 'btn btn-outline-danger ms-2']));
+        echo html_writer::tag('p', html_writer::link(
+            new moodle_url('/admin/tool/configkeeper/rule.php', ['mapid' => $id]),
+            get_string('addrule', 'tool_configkeeper'),
+            ['class' => 'btn btn-primary']
+        ) . ' '
+            . html_writer::link(
+                new moodle_url($url, ['deletemap' => $id, 'sesskey' => sesskey()]),
+                get_string('deletemap', 'tool_configkeeper'),
+                ['class' => 'btn btn-outline-danger ms-2']
+            ));
     }
     echo html_writer::tag('p', html_writer::link($listurl, get_string('backtomaps', 'tool_configkeeper')));
 } else {

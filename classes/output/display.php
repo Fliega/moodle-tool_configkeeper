@@ -43,9 +43,11 @@ final class display {
         ];
         $out = '';
         foreach ($items as $id => [$file, $string]) {
-            $link = \html_writer::link(new \moodle_url('/admin/tool/configkeeper/' . $file),
+            $link = \html_writer::link(
+                new \moodle_url('/admin/tool/configkeeper/' . $file),
                 get_string($string, 'tool_configkeeper'),
-                ['class' => 'nav-link' . ($id === $active ? ' active' : '')]);
+                ['class' => 'nav-link' . ($id === $active ? ' active' : '')]
+            );
             $out .= \html_writer::tag('li', $link, ['class' => 'nav-item']);
         }
         return \html_writer::tag('ul', $out, ['class' => 'nav nav-tabs mb-3']);
@@ -63,8 +65,10 @@ final class display {
             return \html_writer::span(get_string('novalue', 'tool_configkeeper'), 'text-muted');
         }
         if ($sensitive) {
-            return \html_writer::span($value === '' ? get_string('empty', 'tool_configkeeper') : '••••••••',
-                'text-muted');
+            return \html_writer::span(
+                $value === '' ? get_string('empty', 'tool_configkeeper') : '••••••••',
+                'text-muted'
+            );
         }
         if ($value === '') {
             return \html_writer::span(get_string('empty', 'tool_configkeeper'), 'text-muted');
@@ -86,8 +90,10 @@ final class display {
             planner::SKIPPED => 'bg-secondary', planner::OUTOFSCOPE => 'bg-secondary', planner::EXCLUDED => 'bg-secondary',
             planner::DENIED => 'bg-dark',
         ];
-        return \html_writer::span(get_string('status_' . $status, 'tool_configkeeper'),
-            'badge ' . ($colours[$status] ?? 'bg-secondary'));
+        return \html_writer::span(
+            get_string('status_' . $status, 'tool_configkeeper'),
+            'badge ' . ($colours[$status] ?? 'bg-secondary')
+        );
     }
 
     /**
@@ -101,7 +107,9 @@ final class display {
         if ($pos === false) {
             return s($key);
         }
-        return \html_writer::span(s(substr($key, 0, $pos + 1)), 'text-muted') . \html_writer::tag('strong',
-            s(substr($key, $pos + 1)));
+        return \html_writer::span(s(substr($key, 0, $pos + 1)), 'text-muted') . \html_writer::tag(
+            'strong',
+            s(substr($key, $pos + 1))
+        );
     }
 }

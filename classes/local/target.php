@@ -34,7 +34,7 @@ interface target {
     public function get(string $key): ?string;
 
     /**
-     * Is the setting fixed in config.php, so that writing it has no effect?
+     * Is the setting fixed in config.php, or does config.php forbid changing it?
      *
      * @param string $key the key
      * @return bool

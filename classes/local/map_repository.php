@@ -88,6 +88,8 @@ class map_repository {
     /**
      * Creates or updates a rule. Secret replacement values are sealed before they are stored.
      *
+     * When a rule stays secret and comes without a replacement value, the stored one is kept.
+     *
      * @param \stdClass $data mapid, ruletype, keypattern, findvalue, replacevalue, sensitive, enabled, optionally id
      * @return int rule id
      */
@@ -102,6 +104,10 @@ class map_repository {
         ];
         if (!empty($data->id)) {
             $record->id = $data->id;
+            if ($record->sensitive && $record->replacevalue === '') {
+                $old = $DB->get_record('tool_configkeeper_rule', ['id' => $data->id], 'id, replacevalue, sensitive', MUST_EXIST);
+                $record->replacevalue = $old->sensitive ? $old->replacevalue : '';
+            }
             $DB->update_record('tool_configkeeper_rule', $record);
             return (int) $data->id;
         }

@@ -16,6 +16,8 @@
 
 namespace tool_configkeeper\local;
 
+use tool_configkeeper\adapter\config_adapter;
+
 /**
  * Applies a plan to this system and rolls it back again.
  *
@@ -29,8 +31,8 @@ class run_manager {
     /** @var live_target the system to write to */
     private live_target $target;
 
-    /** @var policy the policy */
-    private policy $policy;
+    /** @var policy|null the policy, null until the configured one is needed */
+    private ?policy $policy;
 
     /**
      * Constructor.
@@ -40,7 +42,16 @@ class run_manager {
      */
     public function __construct(?live_target $target = null, ?policy $policy = null) {
         $this->target = $target ?? new live_target();
-        $this->policy = $policy ?? settings_reader::policy();
+        $this->policy = $policy;
+    }
+
+    /**
+     * The policy in use.
+     *
+     * @return policy
+     */
+    private function policy(): policy {
+        return $this->policy ??= settings_reader::policy();
     }
 
     /**
@@ -53,9 +64,9 @@ class run_manager {
      * @return array plan rows, see planner::plan()
      */
     public function plan(int $snapid, int $mapid, string $mode, bool $reverse = false): array {
-        $items = (new snapshot_manager($this->target, $this->policy))->items($snapid);
+        $items = (new snapshot_manager($this->target, $this->policy()))->items($snapid);
         $rules = $mapid ? (new map_repository())->rules($mapid) : [];
-        return planner::plan($items, $this->target, $rules, $this->policy, $mode, $reverse);
+        return planner::plan($items, $this->target, $rules, $this->policy(), $mode, $reverse);
     }
 
     /**
@@ -72,8 +83,15 @@ class run_manager {
      * @param bool $purge purge caches afterwards
      * @return \stdClass the run record
      */
-    public function apply(int $snapid, int $mapid, string $mode, bool $reverse, ?array $itemids, int $userid,
-            bool $purge = true): \stdClass {
+    public function apply(
+        int $snapid,
+        int $mapid,
+        string $mode,
+        bool $reverse,
+        ?array $itemids,
+        int $userid,
+        bool $purge = true
+    ): \stdClass {
         global $DB;
         $rows = array_filter($this->plan($snapid, $mapid, $mode, $reverse), function ($row) use ($itemids) {
             return $row['status'] === planner::CHANGE && ($itemids === null || in_array((int) $row['id'], $itemids, true));
@@ -98,6 +116,7 @@ class run_manager {
                     throw new \RuntimeException(get_string('error_notstored', 'tool_configkeeper'));
                 }
                 $run->applied++;
+                $this->log_change($row['key'], $row['current'], $row['target'], $row['sensitive']);
             } catch (\Throwable $e) {
                 $change->status = 'failed';
                 $change->message = \core_text::substr($e->getMessage(), 0, 250);
@@ -120,7 +139,8 @@ class run_manager {
      * Puts the old values back.
      *
      * A setting is only restored while it still holds the value the run wrote. If someone changed it
-     * since, it is reported as a conflict and left alone.
+     * since, it is reported as a conflict and left alone. The same goes for settings that may not be written
+     * at all.
      *
      * @param int $runid run id
      * @param int $userid who does it
@@ -139,7 +159,11 @@ class run_manager {
         foreach ($changes as $change) {
             $expected = $this->fetch($change->newvalue, $change->sensitive);
             $old = $this->fetch($change->oldvalue, $change->sensitive);
-            if ($this->target->get($change->itemkey) !== $expected || $old === null) {
+            if ($this->policy()->denial($change->itemkey) === 'denied' || $this->target->is_locked($change->itemkey)) {
+                $change->status = 'conflict';
+                $change->message = get_string('error_protected', 'tool_configkeeper');
+                $conflicts++;
+            } else if ($this->target->get($change->itemkey) !== $expected || $old === null) {
                 $change->status = 'conflict';
                 $change->message = get_string('error_changedsince', 'tool_configkeeper');
                 $conflicts++;
@@ -148,6 +172,7 @@ class run_manager {
                     $this->target->set($change->itemkey, $old);
                     $change->status = 'rolledback';
                     $restored++;
+                    $this->log_change($change->itemkey, $expected, $old, (bool) $change->sensitive);
                 } catch (\Throwable $e) {
                     $change->status = 'conflict';
                     $change->message = \core_text::substr($e->getMessage(), 0, 250);
@@ -177,6 +202,23 @@ class run_manager {
      */
     private function purge_wanted(): bool {
         return get_config('tool_configkeeper', 'purgeafter') !== '0';
+    }
+
+    /**
+     * Adds a written site or plugin setting to Moodle's list of configuration changes. Secrets are masked.
+     *
+     * @param string $key the key
+     * @param string|null $old the value before
+     * @param string $new the value written
+     * @param bool $sensitive whether it is a secret
+     */
+    private function log_change(string $key, ?string $old, string $new, bool $sensitive): void {
+        [$adapter, $scope, $field] = keys::parse($key);
+        if ($adapter !== keys::CFG) {
+            return;
+        }
+        $mask = fn($value) => $sensitive && $value !== null && $value !== '' ? '********' : $value;
+        add_to_config_log($field, $mask($old), $mask($new), $scope === config_adapter::CORE ? null : $scope);
     }
 
     /**

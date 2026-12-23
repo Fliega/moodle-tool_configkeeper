@@ -21,6 +21,8 @@ use tool_configkeeper\local\planner;
 use tool_configkeeper\local\policy;
 use tool_configkeeper\local\snapshot_file;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/fixtures/array_target.php');
 
 /**
@@ -115,8 +117,14 @@ final class migration_workflow_test extends \basic_testcase {
 
         $livesnap = [(object) ['id' => 1, 'itemkey' => 'cfg:a/url', 'value' => 'https://www.example.com/x', 'sensitive' => 0,
             'environmental' => 1]];
-        $back = planner::plan($livesnap, new array_target(['cfg:a/url' => 'zzz']), $rules, new policy(),
-            policy::MODE_DETECTED, true);
+        $back = planner::plan(
+            $livesnap,
+            new array_target(['cfg:a/url' => 'zzz']),
+            $rules,
+            new policy(),
+            policy::MODE_DETECTED,
+            true
+        );
         $this->assertSame('https://staging.example.com/x', $back[0]['target']);
     }
 }

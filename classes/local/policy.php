@@ -33,7 +33,10 @@ final class policy {
     /** @var string Every setting that is not denied. */
     public const MODE_ALL = 'all';
 
-    /** @var string[] Settings that must never be restored. Restoring them would break upgrades or caches. */
+    /**
+     * @var string[] Settings that must never be restored. Restoring them would break upgrades or caches, or
+     *               hand the system to somebody else: user, role and host ids mean something different elsewhere.
+     */
     public const DENY = [
         'cfg:*/version',
         'cfg:*/release',
@@ -50,6 +53,20 @@ final class policy {
         'cfg:core/adminsetuppending',
         'cfg:core/installedlangs',
         'cfg:core/registrationpending',
+        'cfg:core/siteadmins',
+        'cfg:core/siteguest',
+        'cfg:core/guestroleid',
+        'cfg:core/notloggedinroleid',
+        'cfg:core/defaultuserroleid',
+        'cfg:core/defaultfrontpageroleid',
+        'cfg:core/creatornewroleid',
+        'cfg:core/restorernewroleid',
+        'cfg:core/profileroles',
+        'cfg:core/gradebookroles',
+        'cfg:core/coursecontact',
+        'cfg:core/mnet_localhost_id',
+        'cfg:core/mnet_all_hosts_id',
+        'cfg:core/preventexecpath',
         'cfg:core/lastcron',
         'cfg:*/*lastrun*',
         'cfg:*/*timestamp',

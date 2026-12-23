@@ -82,8 +82,10 @@ final class run_manager_test extends \advanced_testcase {
         $this->resetAfterTest();
         $snapid = $this->snapshot_then_overwrite();
         $runner = new run_manager();
-        $rows = array_filter($runner->plan($snapid, 0, policy::MODE_DETECTED),
-            fn($r) => $r['key'] === 'cfg:auth_testplugin/serverurl');
+        $rows = array_filter(
+            $runner->plan($snapid, 0, policy::MODE_DETECTED),
+            fn($r) => $r['key'] === 'cfg:auth_testplugin/serverurl'
+        );
         $row = reset($rows);
         $runner->apply($snapid, 0, policy::MODE_DETECTED, false, [(int) $row['id']], 2, false);
         $this->assertSame('https://sso.live.example.com', get_config('auth_testplugin', 'serverurl'));
@@ -130,5 +132,119 @@ final class run_manager_test extends \advanced_testcase {
         set_config('version', '2026010100', 'auth_testplugin');
         (new run_manager())->apply($snapid, 0, policy::MODE_ALL, false, null, 2, false);
         $this->assertSame('2026010100', get_config('auth_testplugin', 'version'));
+    }
+
+    /**
+     * Imports a snapshot with the given settings, none of them marked as secret.
+     *
+     * @param string[] $settings value by key
+     * @return int snapshot id
+     */
+    private function import(array $settings): int {
+        $items = [];
+        foreach ($settings as $key => $value) {
+            $items[] = ['key' => $key, 'value' => $value, 'sensitive' => false, 'environmental' => true];
+        }
+        return (int) (new snapshot_manager())->import(json_encode(['format' => 1, 'items' => $items]), null, 'file')->id;
+    }
+
+    /**
+     * The plan of a snapshot by key.
+     *
+     * @param int $snapid snapshot id
+     * @param int $mapid map id
+     * @return array[] rows by key
+     */
+    private function rows(int $snapid, int $mapid = 0): array {
+        return array_column((new run_manager())->plan($snapid, $mapid, policy::MODE_ALL), null, 'key');
+    }
+
+    public function test_site_administrators_and_default_roles_are_never_written(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $names = ['siteadmins', 'siteguest', 'guestroleid', 'defaultuserroleid'];
+        $before = $DB->get_records_list('config', 'name', $names, 'name', 'name, value');
+        $snapid = $this->import(array_fill_keys(array_map(fn($name) => 'cfg:core/' . $name, $names), $user->id));
+        foreach ($this->rows($snapid) as $key => $row) {
+            $this->assertSame('denied', $row['status'], $key);
+        }
+        $run = (new run_manager())->apply($snapid, 0, policy::MODE_ALL, false, null, 2, false);
+        $this->assertSame(0, $run->applied);
+        $this->assertEquals($before, $DB->get_records_list('config', 'name', $names, 'name', 'name, value'));
+        $this->assertFalse(is_siteadmin($user));
+    }
+
+    public function test_paths_are_locked_with_preventexecpath(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        set_config('pathtoclam', '/usr/bin/clamscan', 'antivirus_clamav');
+        $snapid = $this->import(['cfg:antivirus_clamav/pathtoclam' => '/tmp/other']);
+        $CFG->preventexecpath = true;
+        $this->assertSame('locked', $this->rows($snapid)['cfg:antivirus_clamav/pathtoclam']['status']);
+        (new run_manager())->apply($snapid, 0, policy::MODE_ALL, false, null, 2, false);
+        $this->assertSame('/usr/bin/clamscan', get_config('antivirus_clamav', 'pathtoclam'));
+
+        // Rolling back an earlier run does not write the path either.
+        $CFG->preventexecpath = false;
+        $run = (new run_manager())->apply($snapid, 0, policy::MODE_ALL, false, null, 2, false);
+        $this->assertSame('/tmp/other', get_config('antivirus_clamav', 'pathtoclam'));
+        $CFG->preventexecpath = true;
+        $this->assertSame(1, (new run_manager())->rollback($run->id, 2, false)->conflicts);
+        $this->assertSame('/tmp/other', get_config('antivirus_clamav', 'pathtoclam'));
+    }
+
+    public function test_secrets_from_a_file_that_does_not_mark_them(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $DB->delete_records('config_log');
+        set_config('dbpass', 'REAL', 'enrol_database');
+        $snapid = $this->import(['cfg:enrol_database/dbpass' => 'OTHER']);
+        $item = $DB->get_record('tool_configkeeper_item', ['snapid' => $snapid]);
+        $this->assertEquals(1, $item->sensitive);
+        $this->assertNotEquals('OTHER', $item->value);
+        $this->assertTrue($this->rows($snapid)['cfg:enrol_database/dbpass']['sensitive']);
+
+        $run = (new run_manager())->apply($snapid, 0, policy::MODE_ALL, false, null, 2, false);
+        $change = $DB->get_record('tool_configkeeper_change', ['runid' => $run->id]);
+        $this->assertEquals(1, $change->sensitive);
+        $this->assertNotEquals('REAL', $change->oldvalue);
+        $this->assertNotEquals('OTHER', $change->newvalue);
+        $this->assertSame('OTHER', get_config('enrol_database', 'dbpass'));
+
+        // The list of configuration changes shows that something happened, but not the values.
+        $log = $DB->get_record('config_log', ['plugin' => 'enrol_database', 'name' => 'dbpass']);
+        $this->assertSame('********', $log->oldvalue);
+        $this->assertSame('********', $log->value);
+    }
+
+    public function test_value_of_a_secret_rule_is_encrypted_in_the_history(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('colour', 'red', 'auth_testplugin');
+        $snapid = $this->import(['cfg:auth_testplugin/colour' => 'blue']);
+        $repo = new map_repository();
+        $mapid = $repo->save_map((object) ['name' => 'map']);
+        $repo->save_rule((object) ['mapid' => $mapid, 'ruletype' => 'override', 'keypattern' => 'cfg:auth_testplugin/colour',
+            'replacevalue' => 'HIDDEN', 'sensitive' => 1]);
+        $run = (new run_manager())->apply($snapid, $mapid, policy::MODE_ALL, false, null, 2, false);
+        $this->assertSame('HIDDEN', get_config('auth_testplugin', 'colour'));
+        $change = $DB->get_record('tool_configkeeper_change', ['runid' => $run->id]);
+        $this->assertEquals(1, $change->sensitive);
+        $this->assertStringNotContainsString('HIDDEN', $change->newvalue);
+    }
+
+    public function test_written_settings_are_in_the_list_of_configuration_changes(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('colour', 'red', 'auth_testplugin');
+        $snapid = $this->import(['cfg:auth_testplugin/colour' => 'blue']);
+        $run = (new run_manager())->apply($snapid, 0, policy::MODE_ALL, false, null, 2, false);
+        $conditions = ['plugin' => 'auth_testplugin', 'name' => 'colour'];
+        $log = $DB->get_record('config_log', $conditions);
+        $this->assertSame('red', $log->oldvalue);
+        $this->assertSame('blue', $log->value);
+        (new run_manager())->rollback($run->id, 2, false);
+        $this->assertSame(2, $DB->count_records('config_log', $conditions));
     }
 }

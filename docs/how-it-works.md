@@ -40,7 +40,8 @@ Settings that are *not* in the snapshot are never part of the picture. That is h
 "Environment specific" is a guess, made from the name and the value:
 
 - The name sounds like an address or an identifier (`url`, `endpoint`, `host`, `server`, `domain`, `smtp`, `ldap`, `proxy`, `callback`, `redirect`, `clientid`, `tenant`, `bucket`, `region`, `webhook`, `noreply`...).
-- The name sounds like a secret (`password`, `secret`, `token`, `apikey`, `privatekey`, `salt`...), unless it also sounds like a policy (`passwordpolicy`, `minpasswordlength`, `tokenlifetime`).
+- The name sounds like a secret (`password`, `secret`, `token`, `apikey`, `privatekey`, `dbpass`, `bind_pw`, `salt`...), unless it also sounds like a policy (`passwordpolicy`, `minpasswordlength`, `tokenlifetime`).
+- The setting has a password field on its admin page.
 - The value looks like a URL, a host name, an e-mail address or an IP address.
 - The value contains the host name of this system.
 
@@ -54,7 +55,7 @@ A map is a named list of rules that are applied to the values of a snapshot whil
 
 Applying a restore creates a **run**. For every setting written, the run keeps the old and new value (secrets encrypted). Each write is read back to check that it stuck.
 
-Rolling back puts the old values back, but only where the setting still holds the value the run wrote. If someone changed it in the meantime it is reported as *Left alone*. That is on purpose: rolling back must never destroy a newer change.
+Rolling back puts the old values back, but only where the setting still holds the value the run wrote and may still be written. If someone changed it in the meantime it is reported as *Left alone*. That is on purpose: rolling back must never destroy a newer change.
 
 ## Design decisions
 

@@ -32,6 +32,7 @@ $context = context_system::instance();
 require_capability('tool/configkeeper:view', $context);
 
 use tool_configkeeper\local\run_manager;
+use tool_configkeeper\local\settings_reader;
 use tool_configkeeper\output\display;
 
 if ($id && optional_param('rollback', 0, PARAM_BOOL) && confirm_sesskey()) {
@@ -56,27 +57,32 @@ if ($id) {
         'applied' => $run->applied, 'failed' => $run->failed,
     ]), ['class' => 'text-muted']);
     if ($run->status !== 'rolledback' && $run->applied && has_capability('tool/configkeeper:apply', $context)) {
-        echo html_writer::tag('form', html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id])
+        echo html_writer::tag(
+            'form',
+            html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id])
             . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'rollback', 'value' => 1])
             . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()])
             . html_writer::tag('button', get_string('rollback', 'tool_configkeeper'), ['class' => 'btn btn-warning']),
-            ['method' => 'post', 'action' => $url->out_omit_querystring(), 'class' => 'mb-3']);
+            ['method' => 'post', 'action' => $url->out_omit_querystring(), 'class' => 'mb-3']
+        );
     }
     $table = new html_table();
     $table->attributes['class'] = 'table table-sm';
     $table->head = [get_string('setting', 'tool_configkeeper'), get_string('before', 'tool_configkeeper'),
         get_string('after', 'tool_configkeeper'), get_string('status')];
+    $policy = settings_reader::policy();
     foreach ($DB->get_records('tool_configkeeper_change', ['runid' => $id], 'itemkey') as $change) {
-        $old = $change->sensitive ? ($change->oldvalue === null ? null : '') : $change->oldvalue;
-        $new = $change->sensitive ? ($change->newvalue === null ? null : '') : $change->newvalue;
-        $table->data[] = [display::key($change->itemkey), display::value($old, (bool) $change->sensitive),
-            display::value($new, (bool) $change->sensitive),
+        $secret = $change->sensitive || $policy->classify($change->itemkey, (string) $change->newvalue)[0];
+        $table->data[] = [display::key($change->itemkey), display::value($change->oldvalue, $secret),
+            display::value($change->newvalue, $secret),
             get_string('changestatus_' . $change->status, 'tool_configkeeper')
                 . ($change->message ? ': ' . s($change->message) : '')];
     }
     echo html_writer::table($table);
-    echo html_writer::tag('p', html_writer::link(new moodle_url('/admin/tool/configkeeper/runs.php'),
-        get_string('backtoruns', 'tool_configkeeper')));
+    echo html_writer::tag('p', html_writer::link(
+        new moodle_url('/admin/tool/configkeeper/runs.php'),
+        get_string('backtoruns', 'tool_configkeeper')
+    ));
 } else {
     $runs = $DB->get_records('tool_configkeeper_run', null, 'timecreated DESC, id DESC');
     if (!$runs) {

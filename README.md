@@ -101,9 +101,9 @@ Requires Moodle 4.5 to 5.3, PHP 8.1 or newer and the PHP `openssl` extension.
 
 ## Status
 
-Version 0.1.0, alpha.
+Version 0.1.1, alpha.
 
-**Run:** the plain-PHP tests (63 of them: key patterns, detection, scope, translation of text, JSON and serialised values, the planner, the encrypted export file, and a whole staging-to-live story played through in memory). Every PHP file passes a syntax check and no line is over 132 characters.
+**Run:** the plain-PHP tests (66 of them: key patterns, detection, scope, translation of text, JSON and serialised values, the planner, the encrypted export file, and a whole staging-to-live story played through in memory). Every PHP file passes a syntax check and no line is over 132 characters.
 
 **IMPORTANT:** Use at your own risk, and backup, backup, backup: The database tests (snapshots, apply and rollback, OAuth 2 adapter, privacy etc), Moodle's code checker and the CI workflow, and every page of the web interface. Treat the OAuth 2 and external tool adapters as the least certain parts, because they write straight to core tables. Try it on a copy first. [docs/development.md](docs/development.md) lists the soft spots.
 

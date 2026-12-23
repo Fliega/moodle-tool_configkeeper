@@ -9,13 +9,15 @@
 | Fixed values marked secret (in maps) | Encrypted | Same as secrets | Never |
 | Who saved or applied something | User id | Not included | Not shown |
 
-"Secret" means what the plugin recognised as a secret by name (`password`, `secret`, `token`, `apikey`, `privatekey`...) plus your *Extra secrets* patterns. If a setting holds something sensitive but is named oddly, add it under *Extra secrets* **before** taking snapshots. Existing snapshots keep the flags they were taken with.
+"Secret" means what the plugin recognised as a secret by name (`password`, `secret`, `token`, `apikey`, `privatekey`, `dbpass`, `bind_pw`...), every setting that has a password field on its admin page, plus your *Extra secrets* patterns. If a setting holds something sensitive but is named oddly, add it under *Extra secrets* **before** taking snapshots. A pattern you add later hides the value in existing snapshots and in new export files too, but it stays unencrypted in the database until you delete those snapshots.
+
+An imported file can mark more settings as secret, never fewer: what this system knows to be a secret is treated as one.
 
 ## Moodle's encryption and the passphrase are different keys
 
 Secrets inside the database are encrypted with a key file in that system's data directory. That key is per system. A snapshot of live, sealed with live's key, cannot be opened by staging.
 
-That's why a file that travels uses a **passphrase** instead: the key is derived with PBKDF2-SHA256 (210,000 rounds, random salt), and the secrets are sealed with AES-256-GCM. Change one byte of the file and decryption fails. Lose the passphrase and the secrets in the file are gone for good.
+That's why a file that travels uses a **passphrase** instead: the key is derived with PBKDF2-SHA256 (210,000 rounds, random salt), and the secrets are sealed with AES-256-GCM. Change one byte of the locked part and decryption fails. Lose the passphrase and the secrets in the file are gone for good.
 
 If the Moodle key of a system changes (restored from backup without the key, for example), secrets in snapshots saved with the old key can't be opened any more. The plan then shows them as *Secret missing*. Import from a file again.
 
@@ -40,13 +42,17 @@ The export is JSON. Everything that isn't a secret is readable by anyone who has
 | `tool/configkeeper:capture` | Save, import, export and delete snapshots, edit maps | Site administrators |
 | `tool/configkeeper:apply` | Write settings, roll runs back | Site administrators |
 
-No role has these by default. Site administrators always do. They are flagged as risky (configuration, data loss) so that Moodle warns when you grant them.
+No role has these by default. Site administrators always do. The pages also need `moodle/site:config`, so these capabilities alone are not enough. They are flagged as risky (configuration, data loss) so that Moodle warns when you grant them.
 
 Anyone who can apply a restore can change addresses and credentials of your single sign-on and mail. Give it to as few people as you'd trust with `config.php`.
 
+## What a restore never writes
+
+The list of site administrators, the guest account, the default roles and other settings that hold ids of users, roles or hosts are never written, in any mode. If `config.php` sets `$CFG->preventexecpath`, paths to programs, files and folders are left alone as well, the same way the admin pages refuse them. Rolling back follows the same rules.
+
 ## Audit
 
-Moodle events are written for *Snapshot saved*, *Settings restored* and *Restore rolled back*, with the user. Every run stores each old and new value, so you can see exactly what was changed. Values of secrets are stored encrypted there too.
+Moodle events are written for *Snapshot saved*, *Snapshot exported* (with or without secrets), *Snapshot imported*, *Settings restored* and *Restore rolled back*, with the user. The command line tool acts as the main administrator. Restored site and plugin settings also appear under *Reports > Config changes*, with secrets masked. Every run stores each old and new value, so you can see exactly what was changed. Values of secrets are stored encrypted there too.
 
 ## Privacy
 

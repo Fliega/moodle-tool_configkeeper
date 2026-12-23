@@ -84,8 +84,12 @@ class lti_adapter implements adapter {
         if ($field === 'baseurl') {
             $value = $DB->get_field('lti_types', 'baseurl', ['id' => $id]);
         } else if (strpos($field, self::CFG) === 0) {
-            $value = $DB->get_field('lti_types_config', 'value',
-                ['typeid' => $id, 'name' => substr($field, strlen(self::CFG))], IGNORE_MULTIPLE);
+            $value = $DB->get_field(
+                'lti_types_config',
+                'value',
+                ['typeid' => $id, 'name' => substr($field, strlen(self::CFG))],
+                IGNORE_MULTIPLE
+            );
         } else {
             return null;
         }
@@ -103,8 +107,12 @@ class lti_adapter implements adapter {
             $DB->set_field('lti_types', 'baseurl', $value, ['id' => $id]);
             $DB->set_field('lti_types', 'timemodified', time(), ['id' => $id]);
         } else if (strpos($field, self::CFG) === 0) {
-            $DB->set_field('lti_types_config', 'value', $value,
-                ['typeid' => $id, 'name' => substr($field, strlen(self::CFG))]);
+            $DB->set_field(
+                'lti_types_config',
+                'value',
+                $value,
+                ['typeid' => $id, 'name' => substr($field, strlen(self::CFG))]
+            );
         } else {
             throw new \moodle_exception('error_unknownfield', 'tool_configkeeper', '', $field);
         }

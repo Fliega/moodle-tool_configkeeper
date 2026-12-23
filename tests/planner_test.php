@@ -20,6 +20,8 @@ use tool_configkeeper\fixtures\array_target;
 use tool_configkeeper\local\planner;
 use tool_configkeeper\local\policy;
 
+defined('MOODLE_INTERNAL') || die();
+
 require_once(__DIR__ . '/fixtures/array_target.php');
 
 /**
@@ -32,11 +34,27 @@ require_once(__DIR__ . '/fixtures/array_target.php');
  * @covers     \tool_configkeeper\local\planner
  */
 final class planner_test extends \basic_testcase {
+    /**
+     * An item of a snapshot.
+     *
+     * @param int $id
+     * @param string $key
+     * @param string|null $value
+     * @param bool $sensitive
+     * @param bool $env Whether the value belongs to one environment.
+     * @return \stdClass
+     */
     private function item(int $id, string $key, ?string $value, bool $sensitive = false, bool $env = true): \stdClass {
         return (object) ['id' => $id, 'itemkey' => $key, 'value' => $value, 'sensitive' => $sensitive ? 1 : 0,
             'environmental' => $env ? 1 : 0];
     }
 
+    /**
+     * Statuses of a plan by key.
+     *
+     * @param array $rows
+     * @return array
+     */
     private function statuses(array $rows): array {
         $out = [];
         foreach ($rows as $row) {
@@ -56,8 +74,13 @@ final class planner_test extends \basic_testcase {
 
     public function test_same_value_needs_no_change(): void {
         $items = [$this->item(1, 'cfg:a/url', 'https://x.example.com')];
-        $rows = planner::plan($items, new array_target(['cfg:a/url' => 'https://x.example.com']), [], new policy(),
-            policy::MODE_DETECTED);
+        $rows = planner::plan(
+            $items,
+            new array_target(['cfg:a/url' => 'https://x.example.com']),
+            [],
+            new policy(),
+            policy::MODE_DETECTED
+        );
         $this->assertSame('same', $rows[0]['status']);
     }
 
@@ -69,8 +92,13 @@ final class planner_test extends \basic_testcase {
     }
 
     public function test_setting_that_disappeared_is_reported(): void {
-        $rows = planner::plan([$this->item(1, 'cfg:old/url', 'https://x.example.com')], new array_target([]), [],
-            new policy(), policy::MODE_DETECTED);
+        $rows = planner::plan(
+            [$this->item(1, 'cfg:old/url', 'https://x.example.com')],
+            new array_target([]),
+            [],
+            new policy(),
+            policy::MODE_DETECTED
+        );
         $this->assertSame('gone', $rows[0]['status']);
     }
 
@@ -102,8 +130,13 @@ final class planner_test extends \basic_testcase {
     public function test_override_supplies_a_missing_secret(): void {
         $items = [$this->item(1, 'cfg:a/clientsecret', null, true)];
         $rules = [['type' => 'override', 'keypattern' => 'cfg:a/clientsecret', 'findvalue' => '', 'replacevalue' => 'new']];
-        $rows = planner::plan($items, new array_target(['cfg:a/clientsecret' => 'abc']), $rules, new policy(),
-            policy::MODE_LISTED);
+        $rows = planner::plan(
+            $items,
+            new array_target(['cfg:a/clientsecret' => 'abc']),
+            $rules,
+            new policy(),
+            policy::MODE_LISTED
+        );
         $this->assertSame('change', $rows[0]['status']);
         $this->assertSame('new', $rows[0]['target']);
     }
@@ -112,8 +145,13 @@ final class planner_test extends \basic_testcase {
         $items = [$this->item(1, 'cfg:a/url', 'https://staging.example.com/api')];
         $rules = [['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'staging.example.com',
             'replacevalue' => 'www.example.com']];
-        $rows = planner::plan($items, new array_target(['cfg:a/url' => 'https://test.example.com/api']), $rules,
-            new policy(), policy::MODE_DETECTED);
+        $rows = planner::plan(
+            $items,
+            new array_target(['cfg:a/url' => 'https://test.example.com/api']),
+            $rules,
+            new policy(),
+            policy::MODE_DETECTED
+        );
         $this->assertSame('https://www.example.com/api', $rows[0]['target']);
         $this->assertSame(0, $rows[0]['rule']);
     }
@@ -138,8 +176,13 @@ final class planner_test extends \basic_testcase {
 
     public function test_summary_counts_every_status(): void {
         $items = [$this->item(1, 'cfg:a/url', 'https://a.example.com'), $this->item(2, 'cfg:core/version', '1', false, false)];
-        $rows = planner::plan($items, new array_target(['cfg:a/url' => 'x', 'cfg:core/version' => '2']), [], new policy(),
-            policy::MODE_DETECTED);
+        $rows = planner::plan(
+            $items,
+            new array_target(['cfg:a/url' => 'x', 'cfg:core/version' => '2']),
+            [],
+            new policy(),
+            policy::MODE_DETECTED
+        );
         $sum = planner::summary($rows);
         $this->assertSame(1, $sum['change']);
         $this->assertSame(1, $sum['denied']);
@@ -147,8 +190,39 @@ final class planner_test extends \basic_testcase {
     }
 
     public function test_statuses_helper_is_used_for_ordering(): void {
-        $rows = planner::plan([$this->item(1, 'cfg:a/url', 'https://a.example.com')], new array_target([]), [], new policy(),
-            policy::MODE_DETECTED);
+        $rows = planner::plan(
+            [$this->item(1, 'cfg:a/url', 'https://a.example.com')],
+            new array_target([]),
+            [],
+            new policy(),
+            policy::MODE_DETECTED
+        );
         $this->assertSame(['cfg:a/url' => 'gone'], $this->statuses($rows));
+    }
+
+    public function test_known_secret_is_hidden_whatever_the_snapshot_says(): void {
+        $items = [$this->item(1, 'cfg:core/smtppass', 'x', false, false)];
+        $rows = planner::plan($items, new array_target(['cfg:core/smtppass' => 'real']), [], new policy(), policy::MODE_ALL);
+        $this->assertSame('change', $rows[0]['status']);
+        $this->assertTrue($rows[0]['sensitive']);
+    }
+
+    public function test_value_from_a_secret_rule_is_hidden(): void {
+        $items = [$this->item(1, 'cfg:a/colour', 'blue of A', false, false)];
+        $target = new array_target(['cfg:a/colour' => 'red']);
+        $override = ['type' => 'override', 'keypattern' => 'cfg:a/colour', 'findvalue' => '', 'replacevalue' => 'HIDDEN'];
+        $rows = planner::plan($items, $target, [$override + ['sensitive' => 1]], new policy(), policy::MODE_ALL);
+        $this->assertTrue($rows[0]['sensitive']);
+        $rows = planner::plan($items, $target, [$override], new policy(), policy::MODE_ALL);
+        $this->assertFalse($rows[0]['sensitive']);
+
+        // The secret rule is not the last one that changes the value.
+        $rules = [
+            ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'blue', 'replacevalue' => 'HIDDEN', 'sensitive' => 1],
+            ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'of A', 'replacevalue' => 'of B', 'sensitive' => 0],
+        ];
+        $rows = planner::plan($items, $target, $rules, new policy(), policy::MODE_ALL);
+        $this->assertSame('HIDDEN of B', $rows[0]['target']);
+        $this->assertTrue($rows[0]['sensitive']);
     }
 }

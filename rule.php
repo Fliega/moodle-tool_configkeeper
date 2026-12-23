@@ -38,7 +38,13 @@ $DB->get_record('tool_configkeeper_map', ['id' => $mapid], '*', MUST_EXIST);
 $repo = new map_repository();
 $back = new moodle_url('/admin/tool/configkeeper/maps.php', ['id' => $mapid]);
 
-$form = new rule_form($url);
+$current = null;
+foreach ($id ? $repo->rules($mapid) : [] as $rule) {
+    if ((int) $rule->id === $id) {
+        $current = $rule;
+    }
+}
+$form = new rule_form($url, ['rule' => $current]);
 if ($form->is_cancelled()) {
     redirect($back);
 }
@@ -46,17 +52,7 @@ if ($data = $form->get_data()) {
     $repo->save_rule($data);
     redirect($back, get_string('saved', 'tool_configkeeper'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
-if ($id) {
-    foreach ($repo->rules($mapid) as $rule) {
-        if ((int) $rule->id === $id) {
-            $form->set_data(['id' => $id, 'mapid' => $mapid, 'ruletype' => $rule->type, 'keypattern' => $rule->keypattern,
-                'findvalue' => $rule->findvalue, 'replacevalue' => $rule->replacevalue, 'sensitive' => $rule->sensitive,
-                'enabled' => $rule->enabled]);
-        }
-    }
-} else {
-    $form->set_data(['mapid' => $mapid]);
-}
+$form->set_rule($mapid);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string($id ? 'editrule' : 'addrule', 'tool_configkeeper'));

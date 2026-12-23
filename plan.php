@@ -52,9 +52,12 @@ $runner = new run_manager();
 if (optional_param('apply', 0, PARAM_BOOL) && confirm_sesskey()) {
     $ids = optional_param_array('ids', [], PARAM_INT);
     $run = $runner->apply($id, $mapid, $mode, (bool) $reverse, $ids ?: [0], $USER->id);
-    redirect(new moodle_url('/admin/tool/configkeeper/runs.php', ['id' => $run->id]),
-        get_string('applied', 'tool_configkeeper', (object) ['applied' => $run->applied, 'failed' => $run->failed]), null,
-        $run->failed ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/admin/tool/configkeeper/runs.php', ['id' => $run->id]),
+        get_string('applied', 'tool_configkeeper', (object) ['applied' => $run->applied, 'failed' => $run->failed]),
+        null,
+        $run->failed ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 $rows = $runner->plan($id, $mapid, $mode, (bool) $reverse);
@@ -113,16 +116,21 @@ if ($changes) {
         ];
     }
     echo html_writer::table($table);
-    echo html_writer::tag('button', get_string('applychanges', 'tool_configkeeper', count($changes)),
-        ['class' => 'btn btn-primary', 'type' => 'submit']);
+    echo html_writer::tag(
+        'button',
+        get_string('applychanges', 'tool_configkeeper', count($changes)),
+        ['class' => 'btn btn-primary', 'type' => 'submit']
+    );
     echo html_writer::end_tag('form');
 } else {
     echo $OUTPUT->notification(get_string('nochanges', 'tool_configkeeper'), \core\output\notification::NOTIFY_SUCCESS);
 }
 
 // Everything that will not be written, grouped so it can be checked.
-foreach ([planner::LOCKED, planner::GONE, planner::NOSECRET, planner::SKIPPED, planner::EXCLUDED, planner::DENIED,
-        planner::OUTOFSCOPE, planner::SAME] as $status) {
+foreach (
+    [planner::LOCKED, planner::GONE, planner::NOSECRET, planner::SKIPPED, planner::EXCLUDED, planner::DENIED,
+        planner::OUTOFSCOPE, planner::SAME] as $status
+) {
     $group = array_filter($rows, fn($r) => $r['status'] === $status);
     if (!$group) {
         continue;
@@ -131,8 +139,11 @@ foreach ([planner::LOCKED, planner::GONE, planner::NOSECRET, planner::SKIPPED, p
     foreach ($group as $row) {
         $list .= html_writer::tag('li', display::key($row['key']) . ' ' . display::value($row['current'], $row['sensitive']));
     }
-    echo html_writer::tag('details', html_writer::tag('summary', display::status($status) . ' ' . count($group) . ' - '
+    echo html_writer::tag(
+        'details',
+        html_writer::tag('summary', display::status($status) . ' ' . count($group) . ' - '
         . get_string('statushelp_' . $status, 'tool_configkeeper')) . html_writer::tag('ul', $list, ['class' => 'small']),
-        ['class' => 'mt-2']);
+        ['class' => 'mt-2']
+    );
 }
 echo $OUTPUT->footer();
