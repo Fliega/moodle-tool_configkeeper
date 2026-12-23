@@ -87,8 +87,12 @@ class oauth2_adapter implements adapter {
             return null;
         }
         if (strpos($field, self::ENDPOINT) === 0) {
-            $value = $DB->get_field('oauth2_endpoint', 'url',
-                ['issuerid' => $id, 'name' => substr($field, strlen(self::ENDPOINT))], IGNORE_MULTIPLE);
+            $value = $DB->get_field(
+                'oauth2_endpoint',
+                'url',
+                ['issuerid' => $id, 'name' => substr($field, strlen(self::ENDPOINT))],
+                IGNORE_MULTIPLE
+            );
         } else if (in_array($field, self::FIELDS, true)) {
             $value = $DB->get_field('oauth2_issuer', $field, ['id' => $id]);
         } else {
@@ -105,10 +109,18 @@ class oauth2_adapter implements adapter {
             throw new \moodle_exception('error_nosuchissuer', 'tool_configkeeper', '', $scope);
         }
         if (strpos($field, self::ENDPOINT) === 0) {
-            $DB->set_field('oauth2_endpoint', 'url', $value,
-                ['issuerid' => $id, 'name' => substr($field, strlen(self::ENDPOINT))]);
-            $DB->set_field('oauth2_endpoint', 'timemodified', time(),
-                ['issuerid' => $id, 'name' => substr($field, strlen(self::ENDPOINT))]);
+            $DB->set_field(
+                'oauth2_endpoint',
+                'url',
+                $value,
+                ['issuerid' => $id, 'name' => substr($field, strlen(self::ENDPOINT))]
+            );
+            $DB->set_field(
+                'oauth2_endpoint',
+                'timemodified',
+                time(),
+                ['issuerid' => $id, 'name' => substr($field, strlen(self::ENDPOINT))]
+            );
         } else if (in_array($field, self::FIELDS, true)) {
             $DB->set_field('oauth2_issuer', $field, $value, ['id' => $id]);
             $DB->set_field('oauth2_issuer', 'timemodified', time(), ['id' => $id]);

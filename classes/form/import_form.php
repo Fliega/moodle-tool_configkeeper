@@ -31,8 +31,13 @@ class import_form extends \moodleform {
     #[\Override]
     protected function definition() {
         $mform = $this->_form;
-        $mform->addElement('filepicker', 'snapfile', get_string('exportfile', 'tool_configkeeper'), null,
-            ['accepted_types' => ['.json']]);
+        $mform->addElement(
+            'filepicker',
+            'snapfile',
+            get_string('exportfile', 'tool_configkeeper'),
+            null,
+            ['accepted_types' => ['.json']]
+        );
         $mform->addRule('snapfile', null, 'required', null, 'client');
         $mform->addElement('passwordunmask', 'passphrase', get_string('passphrase', 'tool_configkeeper'));
         $mform->setType('passphrase', PARAM_RAW);

@@ -33,7 +33,10 @@ final class settings_reader {
         return new policy(
             keys::patterns_from_text((string) get_config('tool_configkeeper', 'includepatterns')),
             keys::patterns_from_text((string) get_config('tool_configkeeper', 'excludepatterns')),
-            keys::patterns_from_text((string) get_config('tool_configkeeper', 'secretpatterns')),
+            array_merge(
+                keys::patterns_from_text((string) get_config('tool_configkeeper', 'secretpatterns')),
+                setting_types::secrets()
+            ),
             self::hosts()
         );
     }

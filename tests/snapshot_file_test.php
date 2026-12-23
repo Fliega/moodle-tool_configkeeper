@@ -29,6 +29,11 @@ use tool_configkeeper\local\snapshot_file;
  * @covers     \tool_configkeeper\local\snapshot_file
  */
 final class snapshot_file_test extends \basic_testcase {
+    /**
+     * Items of a snapshot, one of them secret.
+     *
+     * @return array
+     */
     private function items(): array {
         return [
             (object) ['itemkey' => 'cfg:auth_x/url', 'value' => 'https://live.example.com', 'sensitive' => 0, 'environmental' => 1],
@@ -36,6 +41,11 @@ final class snapshot_file_test extends \basic_testcase {
         ];
     }
 
+    /**
+     * Rules of a map, one of them secret.
+     *
+     * @return array
+     */
     private function rules(): array {
         return [
             (object) ['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'a.com', 'replacevalue' => 'b.com',

@@ -64,9 +64,27 @@ final class export_crypto_test extends \basic_testcase {
         }
     }
 
+    public function test_shortened_tag_is_refused(): void {
+        $blob = export_crypto::encrypt('hello world', 'pw', 2000);
+        $blob['tag'] = base64_encode(substr(base64_decode($blob['tag']), 0, 4));
+        $this->expectException(file_exception::class);
+        export_crypto::decrypt($blob, 'pw');
+    }
+
     public function test_incomplete_blob_is_refused(): void {
         try {
             export_crypto::decrypt(['cipher' => 'aes-256-gcm'], 'pw');
+            $this->fail('expected an exception');
+        } catch (file_exception $e) {
+            $this->assertSame('error_badsecrets', $e->getMessage());
+        }
+    }
+
+    public function test_unreasonable_iteration_count_is_refused(): void {
+        $blob = export_crypto::encrypt('x', 'pw', 2000);
+        $blob['iter'] = 2000001;
+        try {
+            export_crypto::decrypt($blob, 'pw');
             $this->fail('expected an exception');
         } catch (file_exception $e) {
             $this->assertSame('error_badsecrets', $e->getMessage());

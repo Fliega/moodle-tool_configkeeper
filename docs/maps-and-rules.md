@@ -19,7 +19,7 @@ Every rule has a **key pattern** that says which settings it applies to. `*` mat
 
 **Order of precedence:** leave alone beats fixed value, fixed value beats the text rules. The text rules (replace and pattern) all run, one after another, in the order shown.
 
-A fixed value can be marked as a secret. It is then stored encrypted, shown as dots, and only written to an export file if you give a passphrase.
+A replacement value can be marked as a secret. It is then stored encrypted, shown as dots, and only written to an export file if you give a passphrase. Settings it was written to are hidden in the plan and encrypted in the history. When you edit such a rule the field is empty: leave it empty to keep the stored value. If the setting itself isn't recognised as a secret, add it under *Extra secrets* too, so that later snapshots hide it.
 
 A fixed value also **brings a setting into scope** even when it isn't environment specific by itself. That is how you set something you know must be different on the target.
 

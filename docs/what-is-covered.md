@@ -36,6 +36,7 @@ Be aware of these before you trust a finished run.
 |---|---|---|
 | `$CFG->wwwroot`, `dbhost`, `dataroot` and everything else in `config.php` | They are not in the database | Keep `config.php` per system |
 | Settings that `config.php` forces (`$CFG->forced_plugin_settings`) | A database value would have no effect | The plan shows them as **Locked** |
+| Paths to programs, files and folders when `config.php` sets `$CFG->preventexecpath` | Moodle does not allow changing them | The plan shows them as **Locked**. Set them in `config.php` |
 | Files from the file manager (logos, theme images, uploaded certificates) | They're files, not values | Copy them or re-upload |
 | Plugin tables that hold settings: web service tokens, mnet hosts, SAML metadata, custom plugin tables | Each plugin has its own layout | Check by hand. A generic table adapter is a wish, not a feature yet |
 | Course, user and activity data | Not what this is for | Your normal backup and copy process |
@@ -44,6 +45,7 @@ Be aware of these before you trust a finished run.
 
 ## Things restoring does not do
 
+- It does not write the list of site administrators, the guest account, default roles or other ids of users, roles and hosts. They mean something different on another system.
 - It writes through Moodle's `set_config`. Admin settings pages sometimes run extra code when saved (an "updated callback", for example rebuilding something). Writing a value directly does not run that code. Purging caches (on by default) covers most cases. If a plugin has an expensive callback, save its settings page once after the restore.
 - It never creates a setting that doesn't exist, only updates existing ones. A plugin that isn't installed on the target is reported as **Gone**.
 - It does not write version numbers, release names, cache revision counters or timestamps. They're on a built-in list. Restoring them would break upgrades.

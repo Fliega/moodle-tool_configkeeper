@@ -57,8 +57,11 @@ echo html_writer::tag('p', get_string('snapinfo', 'tool_configkeeper', (object) 
     'count' => $snap->itemcount, 'date' => userdate($snap->timecreated),
 ]), ['class' => 'text-muted']);
 if (has_capability('tool/configkeeper:apply', $context)) {
-    echo html_writer::tag('p', html_writer::link(new moodle_url('/admin/tool/configkeeper/plan.php', ['id' => $id]),
-        get_string('planrestore', 'tool_configkeeper'), ['class' => 'btn btn-primary']));
+    echo html_writer::tag('p', html_writer::link(
+        new moodle_url('/admin/tool/configkeeper/plan.php', ['id' => $id]),
+        get_string('planrestore', 'tool_configkeeper'),
+        ['class' => 'btn btn-primary']
+    ));
 }
 
 $items = $manager->items($id);
@@ -78,8 +81,11 @@ echo html_writer::tag('form', html_writer::empty_tag('input', ['type' => 'hidden
     . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'show', 'value' => $show])
     . html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'value' => $search,
         'class' => 'form-control d-inline w-auto',
-        'placeholder' => get_string('search')]) . ' ' . html_writer::tag('button', get_string('search'),
-        ['class' => 'btn btn-secondary']), ['method' => 'get', 'action' => $url->out_omit_querystring(), 'class' => 'mb-3']);
+        'placeholder' => get_string('search')]) . ' ' . html_writer::tag(
+            'button',
+            get_string('search'),
+            ['class' => 'btn btn-secondary']
+        ), ['method' => 'get', 'action' => $url->out_omit_querystring(), 'class' => 'mb-3']);
 
 $table = new html_table();
 $table->head = [get_string('setting', 'tool_configkeeper'), get_string('value', 'tool_configkeeper'), ''];

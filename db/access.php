@@ -30,6 +30,7 @@ $capabilities = [
         'captype' => 'read',
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => [],
+        'riskbitmask' => RISK_CONFIG,
     ],
     // Save snapshots, import and export files, edit maps.
     'tool/configkeeper:capture' => [

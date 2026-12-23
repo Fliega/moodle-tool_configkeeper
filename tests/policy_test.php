@@ -30,8 +30,12 @@ use tool_configkeeper\local\policy;
 final class policy_test extends \basic_testcase {
     public function test_built_in_denials(): void {
         $policy = new policy();
-        foreach (['cfg:core/version', 'cfg:mod_forum/version', 'cfg:core/release', 'cfg:core/siteidentifier',
-                'cfg:core/themerev', 'cfg:tool_x/lastrun_time'] as $key) {
+        foreach (
+            ['cfg:core/version', 'cfg:mod_forum/version', 'cfg:core/release', 'cfg:core/siteidentifier',
+                'cfg:core/themerev', 'cfg:tool_x/lastrun_time', 'cfg:core/siteadmins', 'cfg:core/siteguest',
+                'cfg:core/guestroleid', 'cfg:core/notloggedinroleid', 'cfg:core/defaultuserroleid',
+                'cfg:core/defaultfrontpageroleid', 'cfg:core/preventexecpath'] as $key
+        ) {
             $this->assertSame('denied', $policy->denial($key), $key);
         }
         $this->assertNull($policy->denial('cfg:core/sitename'));

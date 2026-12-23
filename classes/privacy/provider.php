@@ -31,9 +31,9 @@ use core_privacy\local\request\writer;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\core_userlist_provider,
-        \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     #[\Override]
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table('tool_configkeeper_snap', [
@@ -53,8 +53,10 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         global $DB;
         $contextlist = new contextlist();
-        if ($DB->record_exists('tool_configkeeper_snap', ['userid' => $userid])
-                || $DB->record_exists('tool_configkeeper_run', ['userid' => $userid])) {
+        if (
+            $DB->record_exists('tool_configkeeper_snap', ['userid' => $userid])
+                || $DB->record_exists('tool_configkeeper_run', ['userid' => $userid])
+        ) {
             $contextlist->add_system_context();
         }
         return $contextlist;
@@ -78,10 +80,18 @@ class provider implements
             return;
         }
         $data = [
-            'snapshots' => array_values($DB->get_records('tool_configkeeper_snap', ['userid' => $userid], '',
-                'name, environment, source, timecreated')),
-            'runs' => array_values($DB->get_records('tool_configkeeper_run', ['userid' => $userid], '',
-                'snapname, mapname, status, applied, failed, timecreated')),
+            'snapshots' => array_values($DB->get_records(
+                'tool_configkeeper_snap',
+                ['userid' => $userid],
+                '',
+                'name, environment, source, timecreated'
+            )),
+            'runs' => array_values($DB->get_records(
+                'tool_configkeeper_run',
+                ['userid' => $userid],
+                '',
+                'snapname, mapname, status, applied, failed, timecreated'
+            )),
         ];
         writer::with_context($context)->export_data([get_string('pluginname', 'tool_configkeeper')], (object) $data);
     }

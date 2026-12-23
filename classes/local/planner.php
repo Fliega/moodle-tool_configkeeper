@@ -36,7 +36,7 @@ final class planner {
     /** @var string The setting no longer exists on this system. */
     public const GONE = 'gone';
 
-    /** @var string The setting is fixed in config.php. */
+    /** @var string The setting is fixed in config.php, or config.php forbids changing it. */
     public const LOCKED = 'locked';
 
     /** @var string On the built-in never-touch list. */
@@ -75,8 +75,14 @@ final class planner {
      * @param bool $reverse apply the map backwards
      * @return array rows with id, key, status, current, target, original, rule, sensitive, environmental
      */
-    public static function plan(array $items, target $target, array $rules, policy $policy, string $mode,
-            bool $reverse = false): array {
+    public static function plan(
+        array $items,
+        target $target,
+        array $rules,
+        policy $policy,
+        string $mode,
+        bool $reverse = false
+    ): array {
         $rows = [];
         foreach ($items as $item) {
             $item = (object) $item;
@@ -88,7 +94,7 @@ final class planner {
                 'target' => null,
                 'original' => $item->value,
                 'rule' => null,
-                'sensitive' => !empty($item->sensitive),
+                'sensitive' => !empty($item->sensitive) || $policy->classify($item->itemkey, (string) $item->value)[0],
                 'environmental' => !empty($item->environmental),
             ];
             $row['status'] = self::decide($row, $item, $target, $rules, $policy, $mode, $reverse);
@@ -111,14 +117,22 @@ final class planner {
      * @param bool $reverse reverse
      * @return string the status
      */
-    private static function decide(array &$row, \stdClass $item, target $target, array $rules, policy $policy,
-            string $mode, bool $reverse): string {
+    private static function decide(
+        array &$row,
+        \stdClass $item,
+        target $target,
+        array $rules,
+        policy $policy,
+        string $mode,
+        bool $reverse
+    ): string {
         $denial = $policy->denial($item->itemkey);
         if ($denial !== null) {
             return $denial;
         }
         $result = translator::apply($item->itemkey, $item->value, $rules, $reverse);
         $row['rule'] = $result['rule'];
+        $row['sensitive'] = $row['sensitive'] || $result['sensitive'];
         if ($result['action'] === translator::ACT_SKIP) {
             return self::SKIPPED;
         }

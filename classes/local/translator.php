@@ -94,7 +94,8 @@ final class translator {
      * @param string|null $value value in the snapshot, null when it is not available
      * @param array $rules rule objects or arrays with type, keypattern, findvalue, replacevalue, enabled
      * @param bool $reverse swap replace rules, ignore regex and override rules
-     * @return array with action, value and rule (index of the rule that decided, or null)
+     * @return array with action, value, rule (index of the rule that decided, or null) and sensitive (a rule that
+     *               is marked as secret had a part in the value)
      */
     public static function apply(string $key, ?string $value, array $rules, bool $reverse = false): array {
         $rules = array_values(array_map(fn($r) => (array) $r, $rules));
@@ -110,27 +111,30 @@ final class translator {
         }
         foreach ($active as $i => $rule) {
             if ($rule['type'] === self::SKIP) {
-                return ['action' => self::ACT_SKIP, 'value' => $value, 'rule' => $i];
+                return ['action' => self::ACT_SKIP, 'value' => $value, 'rule' => $i, 'sensitive' => false];
             }
         }
         if (!$reverse) {
             foreach ($active as $i => $rule) {
                 if ($rule['type'] === self::OVERRIDE) {
-                    return ['action' => self::ACT_OVERRIDE, 'value' => (string) ($rule['replacevalue'] ?? ''), 'rule' => $i];
+                    return ['action' => self::ACT_OVERRIDE, 'value' => (string) ($rule['replacevalue'] ?? ''), 'rule' => $i,
+                        'sensitive' => !empty($rule['sensitive'])];
                 }
             }
         }
         $decided = null;
+        $sensitive = false;
         if ($value !== null) {
             foreach ($active as $i => $rule) {
                 $new = self::text_rule($rule, $value, $reverse);
                 if ($new !== $value) {
                     $value = $new;
                     $decided = $i;
+                    $sensitive = $sensitive || !empty($rule['sensitive']);
                 }
             }
         }
-        return ['action' => self::ACT_KEEP, 'value' => $value, 'rule' => $decided];
+        return ['action' => self::ACT_KEEP, 'value' => $value, 'rule' => $decided, 'sensitive' => $sensitive];
     }
 
     /**
@@ -176,6 +180,8 @@ final class translator {
      */
     public static function replace_text(string $find, string $replace, string $value): string {
         if (preg_match('~^[abOsid]:~', $value) || $value === 'N;') {
+            // Classes are never loaded, and values with objects are left alone below.
+            // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
             $data = self::quietly(fn() => unserialize($value, ['allowed_classes' => false]));
             if ($data !== false || $value === 'b:0;') {
                 if (self::has_object($data)) {

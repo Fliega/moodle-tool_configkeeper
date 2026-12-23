@@ -55,6 +55,9 @@ if ($options['help'] || $unrecognised) {
     exit($unrecognised ? 1 : 0);
 }
 
+// The admin pages, which tell what kind of setting something is, are only complete for an administrator.
+\core\session\manager::set_user(get_admin());
+
 $passphrase = $options['passphrase'] !== '' ? $options['passphrase'] : null;
 if ($options['passphrase-env'] !== '') {
     $passphrase = getenv($options['passphrase-env']) ?: null;
@@ -155,8 +158,11 @@ try {
             if ($options['file'] === '') {
                 cli_error('--file is required.');
             }
-            $json = $manager->export(tool_configkeeper_snapshot_id($options['id']), $passphrase,
-                tool_configkeeper_map_id($options['map']));
+            $json = $manager->export(
+                tool_configkeeper_snapshot_id($options['id']),
+                $passphrase,
+                tool_configkeeper_map_id($options['map'])
+            );
             file_put_contents($options['file'], $json);
             @chmod($options['file'], 0600);
             echo 'Wrote ' . $options['file'] . ($passphrase === null ? ' (secrets were left out)' : ' (secrets are locked)') . "\n";

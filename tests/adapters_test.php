@@ -80,4 +80,31 @@ final class adapters_test extends \advanced_testcase {
         $this->assertSame('https://live.example.com', $adapter->get('Staging SSO', 'baseurl'));
         $this->assertSame('https://live.example.com/token', $adapter->get('Staging SSO', 'endpoint:token_endpoint'));
     }
+
+    public function test_config_adapter_respects_preventexecpath(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        $CFG->preventexecpath = false;
+        $this->assertFalse((new config_adapter())->is_locked('antivirus_clamav', 'pathtoclam'));
+        $CFG->preventexecpath = true;
+        $adapter = new config_adapter();
+        foreach (['pathtodot', 'aspellpath', 'pathtogs', 'pathtopython'] as $name) {
+            $this->assertTrue($adapter->is_locked('core', $name), $name);
+        }
+        $this->assertTrue($adapter->is_locked('antivirus_clamav', 'pathtoclam'));
+        $this->assertTrue($adapter->is_locked('filter_tex', 'pathlatex'));
+        $this->assertFalse($adapter->is_locked('auth_testplugin', 'serverurl'));
+    }
+
+    public function test_config_adapter_wants_the_exact_name(): void {
+        $this->resetAfterTest();
+        set_config('testsetting', 'a');
+        set_config('testsetting', 'b', 'auth_testplugin');
+        $adapter = new config_adapter();
+        foreach (['testsetting ', 'TestSetting', "tests\u{00e9}tting"] as $name) {
+            $this->assertNull($adapter->get('core', $name), $name);
+            $this->assertNull($adapter->get('auth_testplugin', $name), $name);
+        }
+        $this->assertNull($adapter->get('auth_testplugin ', 'testsetting'));
+    }
 }

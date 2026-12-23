@@ -33,6 +33,9 @@ final class export_crypto {
     /** @var int PBKDF2 iterations. */
     public const ITERATIONS = 210000;
 
+    /** @var int The most iterations accepted from a file, so that a file cannot keep the server busy for hours. */
+    private const MAXITERATIONS = 2000000;
+
     /**
      * Encrypts text.
      *
@@ -75,12 +78,23 @@ final class export_crypto {
                 throw new file_exception('error_badsecrets');
             }
         }
-        if ($blob['cipher'] !== self::CIPHER || (int) $blob['iter'] < 1000) {
+        if ($blob['cipher'] !== self::CIPHER || (int) $blob['iter'] < 1000 || (int) $blob['iter'] > self::MAXITERATIONS) {
+            throw new file_exception('error_badsecrets');
+        }
+        // OpenSSL also accepts shortened tags, which are easier to forge.
+        $tag = (string) base64_decode($blob['tag']);
+        if (strlen($tag) !== 16) {
             throw new file_exception('error_badsecrets');
         }
         $key = hash_pbkdf2('sha256', $passphrase, (string) base64_decode($blob['salt']), (int) $blob['iter'], 32, true);
-        $plain = openssl_decrypt((string) base64_decode($blob['data']), self::CIPHER, $key, OPENSSL_RAW_DATA,
-            (string) base64_decode($blob['iv']), (string) base64_decode($blob['tag']));
+        $plain = openssl_decrypt(
+            (string) base64_decode($blob['data']),
+            self::CIPHER,
+            $key,
+            OPENSSL_RAW_DATA,
+            (string) base64_decode($blob['iv']),
+            $tag
+        );
         if ($plain === false) {
             throw new file_exception('error_wrongpassphrase');
         }

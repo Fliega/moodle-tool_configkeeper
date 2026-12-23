@@ -37,8 +37,13 @@ final class snapshot_file {
      * @param int $iterations key derivation rounds, only tests lower it
      * @return string JSON
      */
-    public static function build(array $meta, array $items, array $rules, ?string $passphrase,
-            int $iterations = export_crypto::ITERATIONS): string {
+    public static function build(
+        array $meta,
+        array $items,
+        array $rules,
+        ?string $passphrase,
+        int $iterations = export_crypto::ITERATIONS
+    ): string {
         $secrets = [];
         $out = [];
         foreach ($items as $item) {

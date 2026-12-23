@@ -17,6 +17,7 @@
 namespace tool_configkeeper\adapter;
 
 use tool_configkeeper\local\keys;
+use tool_configkeeper\local\setting_types;
 
 /**
  * Site settings (config) and plugin settings (config_plugins). This is where nearly everything lives.
@@ -28,6 +29,9 @@ use tool_configkeeper\local\keys;
 class config_adapter implements adapter {
     /** @var string The scope used for the config table. */
     public const CORE = 'core';
+
+    /** @var string[]|null Keys and patterns of settings that hold a path on the server, null until needed. */
+    private ?array $paths = null;
 
     #[\Override]
     public function id(): string {
@@ -53,11 +57,15 @@ class config_adapter implements adapter {
     public function get(string $scope, string $field): ?string {
         global $DB;
         if ($scope === self::CORE) {
-            $value = $DB->get_field('config', 'value', ['name' => $field], IGNORE_MISSING);
+            $row = $DB->get_record('config', ['name' => $field], 'id, name, value');
         } else {
-            $value = $DB->get_field('config_plugins', 'value', ['plugin' => $scope, 'name' => $field], IGNORE_MISSING);
+            $row = $DB->get_record('config_plugins', ['plugin' => $scope, 'name' => $field], 'id, plugin, name, value');
         }
-        return $value === false ? null : (string) $value;
+        // Some databases ignore case, accents and trailing spaces. Only the exact name is the same setting.
+        if (!$row || $row->name !== $field || ($row->plugin ?? self::CORE) !== $scope) {
+            return null;
+        }
+        return (string) $row->value;
     }
 
     #[\Override]
@@ -72,6 +80,12 @@ class config_adapter implements adapter {
     #[\Override]
     public function is_locked(string $scope, string $field): bool {
         global $CFG;
+        if (!empty($CFG->preventexecpath)) {
+            $this->paths ??= setting_types::paths();
+            if (keys::matches_any($this->paths, keys::make(keys::CFG, $scope, $field))) {
+                return true;
+            }
+        }
         if ($scope === self::CORE) {
             return isset($CFG->config_php_settings) && array_key_exists($field, $CFG->config_php_settings);
         }

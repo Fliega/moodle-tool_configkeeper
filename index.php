@@ -47,8 +47,11 @@ if ($delete && $cancapture) {
         redirect($url, get_string('deleted'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
     echo $OUTPUT->header();
-    echo $OUTPUT->confirm(get_string('confirmdelete', 'tool_configkeeper'),
-        new moodle_url($url, ['delete' => $delete, 'confirm' => 1, 'sesskey' => sesskey()]), $url);
+    echo $OUTPUT->confirm(
+        get_string('confirmdelete', 'tool_configkeeper'),
+        new moodle_url($url, ['delete' => $delete, 'confirm' => 1, 'sesskey' => sesskey()]),
+        $url
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -58,19 +61,31 @@ $importform = new import_form($url);
 if ($cancapture && ($data = $captureform->get_data())) {
     $snap = $manager->capture($data->name, $data->environment, $data->note, $USER->id);
     $message = get_string('captured', 'tool_configkeeper', $snap->itemcount);
-    redirect(new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]), $message, null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
+        $message,
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 if ($cancapture && ($data = $importform->get_data())) {
     try {
-        $snap = $manager->import($importform->get_file_content('snapfile'), $data->passphrase ?: null, $data->name ?? '',
-            $USER->id);
+        $snap = $manager->import(
+            $importform->get_file_content('snapfile'),
+            $data->passphrase ?: null,
+            $data->name ?? '',
+            $USER->id
+        );
         $message = get_string('imported', 'tool_configkeeper', $snap->itemcount);
         if ($snap->locked) {
             $message .= ' ' . get_string('importlocked', 'tool_configkeeper');
         }
-        redirect(new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]), $message, null,
-            \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
+            $message,
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     } catch (file_exception $e) {
         $problem = get_string($e->getMessage(), 'tool_configkeeper');
     }
@@ -86,14 +101,21 @@ echo html_writer::tag('p', get_string('dashboardintro', 'tool_configkeeper'), ['
 
 $latest = $manager->latest();
 $env = settings_reader::environment();
-echo html_writer::tag('div',
+echo html_writer::tag(
+    'div',
     html_writer::tag('strong', get_string('thissystem', 'tool_configkeeper')) . ': ' . s($CFG->wwwroot)
     . ($env !== '' ? ' (' . s($env) . ')' : '') . ' · Moodle ' . s($CFG->release),
-    ['class' => 'alert alert-info']);
+    ['class' => 'alert alert-info']
+);
 if ($latest && $latest->wwwroot !== '' && rtrim($latest->wwwroot, '/') !== rtrim($CFG->wwwroot, '/')) {
-    echo $OUTPUT->notification(get_string('differentsystem', 'tool_configkeeper',
-        (object) ['snapshot' => s($latest->name), 'wwwroot' => s($latest->wwwroot)]),
-        \core\output\notification::NOTIFY_WARNING);
+    echo $OUTPUT->notification(
+        get_string(
+            'differentsystem',
+            'tool_configkeeper',
+            (object) ['snapshot' => s($latest->name), 'wwwroot' => s($latest->wwwroot)]
+        ),
+        \core\output\notification::NOTIFY_WARNING
+    );
 }
 
 if ($cancapture) {
@@ -118,18 +140,24 @@ if (!$snaps) {
         get_string('source', 'tool_configkeeper'), get_string('created', 'tool_configkeeper'), ''];
     $table->attributes['class'] = 'table table-sm';
     foreach ($snaps as $snap) {
-        $links = [html_writer::link(new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
-            get_string('view'))];
+        $links = [html_writer::link(
+            new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
+            get_string('view')
+        )];
         if (has_capability('tool/configkeeper:apply', $context)) {
-            $links[] = html_writer::link(new moodle_url('/admin/tool/configkeeper/plan.php', ['id' => $snap->id]),
-                get_string('planrestore', 'tool_configkeeper'));
+            $links[] = html_writer::link(
+                new moodle_url('/admin/tool/configkeeper/plan.php', ['id' => $snap->id]),
+                get_string('planrestore', 'tool_configkeeper')
+            );
         }
         if ($cancapture) {
             $links[] = html_writer::link(new moodle_url($url, ['delete' => $snap->id]), get_string('delete'));
         }
         $table->data[] = [
-            html_writer::link(new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
-                s($snap->name)),
+            html_writer::link(
+                new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
+                s($snap->name)
+            ),
             s($snap->environment), s($snap->wwwroot), s($snap->release), $snap->itemcount,
             get_string('source_' . $snap->source, 'tool_configkeeper'), userdate($snap->timecreated),
             implode(' · ', $links),
