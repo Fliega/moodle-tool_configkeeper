@@ -1,4 +1,4 @@
-# Changes
+# Changelog
 
 ## 0.1.1 (alpha)
 Security fixes. Please update, then look through the snapshots and export files you already have.
