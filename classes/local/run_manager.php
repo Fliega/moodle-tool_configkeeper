@@ -106,9 +106,9 @@ class run_manager {
         $run->id = $DB->insert_record('tool_configkeeper_run', $run);
         foreach ($rows as $row) {
             $change = (object) [
-                'runid' => $run->id, 'itemkey' => $row['key'], 'sensitive' => $row['sensitive'] ? 1 : 0,
-                'oldvalue' => $this->store($row['current'], $row['sensitive']),
-                'newvalue' => $this->store($row['target'], $row['sensitive']), 'status' => 'applied', 'message' => '',
+                'runid' => $run->id, 'itemkey' => $row['key'], 'issecret' => $row['issecret'] ? 1 : 0,
+                'oldvalue' => $this->store($row['current'], $row['issecret']),
+                'newvalue' => $this->store($row['target'], $row['issecret']), 'status' => 'applied', 'message' => '',
             ];
             try {
                 $this->target->set($row['key'], $row['target']);
@@ -116,7 +116,7 @@ class run_manager {
                     throw new \RuntimeException(get_string('error_notstored', 'tool_configkeeper'));
                 }
                 $run->applied++;
-                $this->log_change($row['key'], $row['current'], $row['target'], $row['sensitive']);
+                $this->log_change($row['key'], $row['current'], $row['target'], $row['issecret']);
             } catch (\Throwable $e) {
                 $change->status = 'failed';
                 $change->message = \core_text::substr($e->getMessage(), 0, 250);
@@ -157,8 +157,8 @@ class run_manager {
         $conflicts = 0;
         $restored = 0;
         foreach ($changes as $change) {
-            $expected = $this->fetch($change->newvalue, $change->sensitive);
-            $old = $this->fetch($change->oldvalue, $change->sensitive);
+            $expected = $this->fetch($change->newvalue, $change->issecret);
+            $old = $this->fetch($change->oldvalue, $change->issecret);
             if ($this->policy()->denial($change->itemkey) === 'denied' || $this->target->is_locked($change->itemkey)) {
                 $change->status = 'conflict';
                 $change->message = get_string('error_protected', 'tool_configkeeper');
@@ -172,7 +172,7 @@ class run_manager {
                     $this->target->set($change->itemkey, $old);
                     $change->status = 'rolledback';
                     $restored++;
-                    $this->log_change($change->itemkey, $expected, $old, (bool) $change->sensitive);
+                    $this->log_change($change->itemkey, $expected, $old, (bool) $change->issecret);
                 } catch (\Throwable $e) {
                     $change->status = 'conflict';
                     $change->message = \core_text::substr($e->getMessage(), 0, 250);

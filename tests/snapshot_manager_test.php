@@ -47,7 +47,7 @@ final class snapshot_manager_test extends \advanced_testcase {
         }
         $this->assertSame('https://sso.example.com', $items['cfg:auth_testplugin/serverurl']->value);
         $this->assertEquals(1, $items['cfg:auth_testplugin/serverurl']->environmental);
-        $this->assertEquals(1, $items['cfg:auth_testplugin/clientsecret']->sensitive);
+        $this->assertEquals(1, $items['cfg:auth_testplugin/clientsecret']->issecret);
         $this->assertSame('S3CRET', $items['cfg:auth_testplugin/clientsecret']->value);
         $this->assertEquals(0, $items['cfg:auth_testplugin/colour']->environmental);
         $this->assertSame($snap->itemcount, count($items));
@@ -135,7 +135,7 @@ final class snapshot_manager_test extends \advanced_testcase {
         $this->assertContains('cfg:auth_testplugin/pin', $secrets);
         $this->assertNotContains('cfg:auth_testplugin/converter', $secrets);
         $this->assertContains('cfg:auth_testplugin/converter', $paths);
-        $this->assertEquals(1, $items['cfg:auth_testplugin/pin']->sensitive);
+        $this->assertEquals(1, $items['cfg:auth_testplugin/pin']->issecret);
     }
 
     public function test_stored_secrets_are_protected_afterwards(): void {
@@ -148,12 +148,12 @@ final class snapshot_manager_test extends \advanced_testcase {
         $id = $DB->get_field('tool_configkeeper_item', 'id', $conditions, MUST_EXIST);
 
         // The way earlier versions stored it.
-        $DB->update_record('tool_configkeeper_item', (object) ['id' => $id, 'value' => 'S3CRET', 'sensitive' => 0,
+        $DB->update_record('tool_configkeeper_item', (object) ['id' => $id, 'value' => 'S3CRET', 'issecret' => 0,
             'environmental' => 0]);
         $repo = new map_repository();
         $mapid = $repo->save_map((object) ['name' => 'map']);
         $repo->save_rule((object) ['mapid' => $mapid, 'ruletype' => 'override', 'keypattern' => 'cfg:a/colour',
-            'replacevalue' => 'HIDDEN', 'sensitive' => 1]);
+            'replacevalue' => 'HIDDEN', 'issecret' => 1]);
         $runid = $DB->insert_record('tool_configkeeper_run', (object) ['mapid' => $mapid]);
         foreach (['cfg:auth_db/pass' => 'S3CRET', 'cfg:a/colour' => 'HIDDEN', 'cfg:a/size' => 'big'] as $key => $value) {
             $DB->insert_record('tool_configkeeper_change', (object) ['runid' => $runid, 'itemkey' => $key, 'oldvalue' => 'old',
@@ -164,15 +164,15 @@ final class snapshot_manager_test extends \advanced_testcase {
         $this->assertStringNotContainsString('S3CRET', $manager->export($snap->id, null));
         $this->assertSame(3, $manager->protect_stored_secrets());
         $item = $DB->get_record('tool_configkeeper_item', ['id' => $id]);
-        $this->assertEquals([1, 1], [$item->sensitive, $item->environmental]);
+        $this->assertEquals([1, 1], [$item->issecret, $item->environmental]);
         $this->assertSame('S3CRET', vault::open($item->value));
         $this->assertNotEquals('S3CRET', $item->value);
-        $changes = $DB->get_records('tool_configkeeper_change', ['runid' => $runid], '', 'itemkey, sensitive, oldvalue, newvalue');
+        $changes = $DB->get_records('tool_configkeeper_change', ['runid' => $runid], '', 'itemkey, issecret, oldvalue, newvalue');
         $this->assertSame('S3CRET', vault::open($changes['cfg:auth_db/pass']->newvalue));
         $this->assertNotEquals('S3CRET', $changes['cfg:auth_db/pass']->newvalue);
         $this->assertSame('HIDDEN', vault::open($changes['cfg:a/colour']->newvalue));
         $this->assertNotEquals('HIDDEN', $changes['cfg:a/colour']->newvalue);
-        $this->assertEquals(0, $changes['cfg:a/size']->sensitive);
+        $this->assertEquals(0, $changes['cfg:a/size']->issecret);
         $this->assertSame('big', $changes['cfg:a/size']->newvalue);
         $this->assertSame(0, $manager->protect_stored_secrets());
     }

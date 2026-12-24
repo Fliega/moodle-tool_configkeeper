@@ -64,7 +64,7 @@ final class migration_workflow_test extends \basic_testcase {
         $items = [];
         foreach ($live as $key => $value) {
             [$sensitive, $env] = (new policy())->classify($key, $value);
-            $items[] = (object) ['itemkey' => $key, 'value' => $value, 'sensitive' => $sensitive ? 1 : 0,
+            $items[] = (object) ['itemkey' => $key, 'value' => $value, 'issecret' => $sensitive ? 1 : 0,
                 'environmental' => $env ? 1 : 0];
         }
         $json = snapshot_file::build(['environment' => 'live'], $items, [], 'pw', 2000);
@@ -97,7 +97,7 @@ final class migration_workflow_test extends \basic_testcase {
     }
 
     public function test_a_second_plan_finds_nothing_left_to_do(): void {
-        $items = [(object) ['id' => 1, 'itemkey' => 'cfg:a/url', 'value' => 'https://live.example.com', 'sensitive' => 0,
+        $items = [(object) ['id' => 1, 'itemkey' => 'cfg:a/url', 'value' => 'https://live.example.com', 'issecret' => 0,
             'environmental' => 1]];
         $target = new array_target(['cfg:a/url' => 'https://staging.example.com']);
         $this->apply(planner::plan($items, $target, [], new policy(), policy::MODE_DETECTED), $target);
@@ -107,7 +107,7 @@ final class migration_workflow_test extends \basic_testcase {
     }
 
     public function test_staging_snapshot_can_be_pushed_to_live_with_a_map_and_back_with_the_reverse(): void {
-        $staging = [(object) ['id' => 1, 'itemkey' => 'cfg:a/url', 'value' => 'https://staging.example.com/x', 'sensitive' => 0,
+        $staging = [(object) ['id' => 1, 'itemkey' => 'cfg:a/url', 'value' => 'https://staging.example.com/x', 'issecret' => 0,
             'environmental' => 1]];
         $rules = [['type' => 'replace', 'keypattern' => '*', 'findvalue' => 'staging.example.com',
             'replacevalue' => 'www.example.com']];
@@ -115,7 +115,7 @@ final class migration_workflow_test extends \basic_testcase {
         $rows = planner::plan($staging, $live, $rules, new policy(), policy::MODE_DETECTED);
         $this->assertSame('https://www.example.com/x', $rows[0]['target']);
 
-        $livesnap = [(object) ['id' => 1, 'itemkey' => 'cfg:a/url', 'value' => 'https://www.example.com/x', 'sensitive' => 0,
+        $livesnap = [(object) ['id' => 1, 'itemkey' => 'cfg:a/url', 'value' => 'https://www.example.com/x', 'issecret' => 0,
             'environmental' => 1]];
         $back = planner::plan(
             $livesnap,

@@ -111,8 +111,8 @@ if ($changes) {
         $table->data[] = [
             html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'ids[]', 'value' => $row['id'],
                 'checked' => 'checked']),
-            display::key($row['key']), display::value($row['current'], $row['sensitive']),
-            display::value($row['target'], $row['sensitive']),
+            display::key($row['key']), display::value($row['current'], $row['issecret']),
+            display::value($row['target'], $row['issecret']),
         ];
     }
     echo html_writer::table($table);
@@ -137,7 +137,7 @@ foreach (
     }
     $list = '';
     foreach ($group as $row) {
-        $list .= html_writer::tag('li', display::key($row['key']) . ' ' . display::value($row['current'], $row['sensitive']));
+        $list .= html_writer::tag('li', display::key($row['key']) . ' ' . display::value($row['current'], $row['issecret']));
     }
     echo html_writer::tag(
         'details',

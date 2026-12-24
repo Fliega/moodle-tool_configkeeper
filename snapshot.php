@@ -53,7 +53,8 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(s($snap->name));
 echo display::tabs('dashboard');
 echo html_writer::tag('p', get_string('snapinfo', 'tool_configkeeper', (object) [
-    'environment' => s($snap->environment ?: '-'), 'wwwroot' => s($snap->wwwroot ?: '-'), 'release' => s($snap->release ?: '-'),
+    'environment' => s($snap->environment ?: '-'), 'wwwroot' => s($snap->wwwroot ?: '-'),
+    'release' => s($snap->moodlerelease ?: '-'),
     'count' => $snap->itemcount, 'date' => userdate($snap->timecreated),
 ]), ['class' => 'text-muted']);
 if (has_capability('tool/configkeeper:apply', $context)) {
@@ -68,7 +69,7 @@ $items = $manager->items($id);
 $counts = ['all' => count($items), 'env' => 0, 'secret' => 0];
 foreach ($items as $item) {
     $counts['env'] += $item->environmental ? 1 : 0;
-    $counts['secret'] += $item->sensitive ? 1 : 0;
+    $counts['secret'] += $item->issecret ? 1 : 0;
 }
 $filters = [];
 foreach (['env', 'secret', 'all'] as $f) {
@@ -92,16 +93,16 @@ $table->head = [get_string('setting', 'tool_configkeeper'), get_string('value', 
 $table->attributes['class'] = 'table table-sm';
 $shown = 0;
 foreach ($items as $item) {
-    if (($show === 'env' && !$item->environmental) || ($show === 'secret' && !$item->sensitive)) {
+    if (($show === 'env' && !$item->environmental) || ($show === 'secret' && !$item->issecret)) {
         continue;
     }
     $inkey = stripos($item->itemkey, $search) !== false;
-    $invalue = !$item->sensitive && stripos((string) $item->value, $search) !== false;
+    $invalue = !$item->issecret && stripos((string) $item->value, $search) !== false;
     if ($search !== '' && !$inkey && !$invalue) {
         continue;
     }
-    $table->data[] = [display::key($item->itemkey), display::value($item->value, (bool) $item->sensitive),
-        $item->sensitive ? get_string('secret', 'tool_configkeeper') : ''];
+    $table->data[] = [display::key($item->itemkey), display::value($item->value, (bool) $item->issecret),
+        $item->issecret ? get_string('secret', 'tool_configkeeper') : ''];
     if (++$shown >= 1500) {
         break;
     }

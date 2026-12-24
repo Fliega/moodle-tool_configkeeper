@@ -1,112 +1,204 @@
-<p align="center"><img src="docs/images/hero.svg" alt="Config Keeper" width="100%"></p>
-
 # Config Keeper for Moodle
 
-`tool_configkeeper` remembers which settings belong to a system, so you can move a Moodle between test, staging and live without retyping them manually.
+An administration tool that saves the settings of a Moodle system in a snapshot and restores the environment specific
+ones after an upgrade, a migration or a database copy.
 
-Here is the situation it was written for. You upgrade Moodle on staging. Once staging is happy, staging becomes live. But staging talks to `staging.example.com`, uses its own OAuth client, its own LTI keys, its own SMTP host. Live uses different ones. After the move somebody has to go through every plugin and put the live values back by hand, and nobody trusts the list they made last time.
+[![CI](https://github.com/Fliega/moodle-tool_configkeeper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-tool_configkeeper/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-tool_configkeeper?include_prereleases&label=release)](https://github.com/Fliega/moodle-tool_configkeeper/releases)
+![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-Config Keeper keeps that list for you. Save a snapshot on live before the move. Afterwards, import it, read the plan, press apply. Only the settings that were in the snapshot are touched. Whatever the upgrade added is left alone.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) ·
+[Documentation](#documentation) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
-Maintained by [@Fliega](https://github.com/Fliega). GPL v3 or later, like Moodle.
+![Mockup of the restore plan with the current value and the value after the restore](docs/images/mock-plan.png)
 
-![The restore plan: what is on this system now, and what it will be after the restore](docs/images/mock-plan.png)
+## Overview
 
-> The screenshots here are mockups drawn from the real page layout, not captures of a running site. See [Status](#status) for what has been run and what has not.
+Test, staging and production systems use different addresses, OAuth clients, LTI keys and mail servers. When a staging
+system is copied to production, its values replace those of the production system, and the original values have to be
+entered again in every plugin. Config Keeper saves them in a snapshot before the move and restores them afterwards.
 
-## The workflow
+A restore starts with a plan that lists every setting with its current and its new value. Nothing is written until the
+plan is applied. Only settings contained in the snapshot are considered, so settings added by an upgrade stay as they
+are. By default, only settings recognised as environment specific are restored.
 
-![Save, move, import, restore](docs/images/workflow.svg)
+> **Status:** This is an alpha release. Create a full backup and test it on a copy of the site before using it in
+> production. The parts that have not been verified are listed under [Known limitations](#known-limitations).
 
-1. **On live, before the move:** save a snapshot and export it to a file. Lock the secrets with a passphrase.
-2. **Your normal process:** copy staging over live, or upgrade, or whatever you do today.
-3. **On live, afterwards:** import the file. It shows up as a snapshot.
-4. **Check, then apply:** the plan page lists every setting that would change, old value next to new value. Untick what you don't want. Apply. If something looks wrong, roll the whole run back.
+## Features
 
-The export file matters. A database copy replaces the tables of this plugin too, so snapshots stored only in the database are gone with it. The file is the copy that survives.
+### Snapshots
 
-Details with every step: [the migration guide](docs/migration-guide.md).
+- Site settings, plugin settings, OAuth 2 services with their endpoints, and external tools (LTI)
+- Detection of environment specific settings, such as addresses, host names, client ids, e-mail senders and secrets
+- Own patterns for settings to include, to exclude or to treat as secrets
+- Export and import as a JSON file; secrets are included only when a passphrase is given
+- Optional nightly snapshot, off by default
 
-## What you get
+### Restore
 
-**A real mapping, not a mass copy.** A restore only visits settings that are in the snapshot. New settings from an upgrade are never looked at, and by default neither are ordinary options. Restoring a three-year-old default over a new one is how upgrades go wrong.
+- Plan with the reason for every setting that is not changed, and selection of individual settings
+- Three modes: environment specific settings, settings on the include list, or all settings
+- Maps that translate values, for example from the staging host name to the production host name; text replacements can
+  also be applied in reverse
+- OAuth 2 services and external tools are matched by name, because ids differ between systems
+- Rollback of a completed restore; settings changed in the meantime are left alone and reported
+- Command line tool for all steps, for cases in which the web interface is not reachable
 
-**It guesses what is environment specific, and tells you.** Addresses, endpoints, host names, e-mail senders, client ids and anything that looks like a secret are flagged when the snapshot is taken. You can add your own patterns, or switch to "restore everything".
+## Workflow
 
-**Maps for when the addresses change.** Moving staging values to live? Add a rule that swaps `staging.example.com` for `www.example.com` while restoring. Rules can replace text, replace by pattern, set a fixed value (handy for secrets) or leave a setting alone. A map can also be applied backwards.
+![Diagram of the four steps: save a snapshot, move, import the file, plan and restore](docs/images/workflow.svg)
 
-![A map with five rules](docs/images/mock-maps.png)
+1. **On the production system, before the move:** save a snapshot and export it to a file with a passphrase.
+2. **Move:** copy staging to production, or upgrade, with the existing process.
+3. **On the production system, after the move:** import the file. It appears as a snapshot.
+4. **Plan and apply:** check the plan, deselect settings that should not change, and apply it. The run can be rolled
+   back.
 
-**Works in every direction.** Test to staging, staging to live, live back down to staging. The snapshot is just "what this system looked like". You decide which system it goes to.
+> **Important:** A database copy also replaces the tables of this plugin, including its snapshots. Keep the exported
+> file outside the database and the data directory.
 
-**Beyond the settings table.** Besides site and plugin settings it covers OAuth 2 services (base URL, client id and secret, every endpoint) and external tools (LTI) by name, because ids differ between systems.
+The [migration guide](docs/migration-guide.md) describes five scenarios step by step.
 
-**Secrets stay secrets.** They are encrypted in the database with Moodle's own encryption, never shown on screen, and only written to an export file if you give a passphrase (AES-256-GCM).
+## Screenshots
 
-**Everything can be undone.** Every written value is kept. Roll back a run and the old values return, unless someone changed that setting in the meantime. Then it's left alone and reported.
+The images are mockups based on the page layout. They are not captures of a running site.
 
-![A finished run, with the rollback button](docs/images/mock-runs.png)
+**Dashboard with snapshots, capture and import**
 
-**A command line for when the website is not an option.** Right after a database copy the web interface may point at the wrong address. The CLI doesn't care.
+![Mockup of the dashboard with the list of snapshots](docs/images/mock-dashboard.png)
 
-![The same workflow in a terminal](docs/images/mock-cli.png)
+**Map with five rules**
 
-## Is there something that already does this?
+![Mockup of a map with five translation rules](docs/images/mock-maps.png)
 
-Partly, yes, and it's worth knowing what.
+**Completed run with the rollback button**
 
-- **`config.php`.** If a value should never be stored in the database at all, put it in `config.php` (`$CFG->forced_plugin_settings`). Then it can't be overwritten by a database copy. Use this wherever you can. Config Keeper shows such settings as *Locked* and doesn't try to write them.
-- **Admin presets.** The core admin presets tool exports site settings to XML, imports them on another site, previews them and can roll back. It is built to carry a configuration to another site. I found no value mapping in its documentation, and it works on admin settings, so OAuth 2 services and external tools are, as far as I can tell, not part of it. It also doesn't remember what one particular system had before a move.
-- **Config Keeper** is the missing middle: remember this system, move, put its own values back, translate addresses when needed.
+![Mockup of a completed restore run](docs/images/mock-runs.png)
 
-No tool can guarantee that every last setting is back, and this one doesn't pretend to. What it gives you is a plan you can read before anything is written, a second plan afterwards that should say "nothing to change", and a list of what it doesn't cover ([here](docs/what-is-covered.md)).
+**Command line tool**
 
-## Try it
+![Mockup of the workflow in a terminal](docs/images/mock-cli.png)
+
+## Compatibility
+
+| | |
+| --- | --- |
+| Component | `tool_configkeeper` |
+| Install path | `admin/tool/configkeeper` |
+| Moodle | 4.5 LTS to 5.3 LTS |
+| PHP | 8.1 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested) |
+| Release | 0.1.2 (alpha) |
+| Dependencies | PHP extension `openssl`. No other plugins. |
+
+## Installation
+
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-tool_configkeeper/releases) and
+   upload it under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to
+   `admin/tool/configkeeper` (`public/admin/tool/configkeeper` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
+3. Repeat this on every system involved, because the plugin has to be present on the system that is restored.
+
+The pages are under *Site administration > Server > Config Keeper*. [Getting started](docs/getting-started.md)
+describes the first snapshot.
+
+## Command line usage
+
+Run the commands from the Moodle root. In Moodle 5.1 and later, the path starts with `public/admin`.
 
 ```bash
-# On live, before the move
+# On the production system, before the move
 php admin/tool/configkeeper/cli/keeper.php capture --name="Before move" --environment=live
 php admin/tool/configkeeper/cli/keeper.php export --id=latest --file=/secure/live.json --passphrase-env=KEEPER_PASS
 
-# ... staging is copied over live ...
-
+# After staging has been copied to production
 php admin/tool/configkeeper/cli/keeper.php import --file=/secure/live.json --passphrase-env=KEEPER_PASS
 php admin/tool/configkeeper/cli/keeper.php plan        # nothing is written
 php admin/tool/configkeeper/cli/keeper.php apply --yes
-php admin/tool/configkeeper/cli/keeper.php plan        # should now report no changes
+php admin/tool/configkeeper/cli/keeper.php plan        # should report no further changes
 ```
 
-Prefer clicking? The same steps are under *Site administration, Server, Config Keeper*.
+## Configuration
 
-![Dashboard with snapshots, capture and import](docs/images/mock-dashboard.png)
+*Site administration > Server > Config Keeper > Settings*
 
-## Install
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| Environment | Empty | Label of this system, stored in snapshots |
+| Which settings to restore | Environment specific settings only | Default mode for new plans |
+| Always include | Empty | Patterns that count as environment specific |
+| Never touch | Empty | Patterns that are never written back |
+| Extra secrets | Empty | Patterns that are treated as secrets |
+| Purge caches after a restore | On | Makes restored values take effect at once |
+| Automatic snapshots to keep | 7 | Used by the nightly task, which is disabled by default |
 
-Copy the folder to `admin/tool/configkeeper` (in Moodle 5.1: `public/admin/tool/configkeeper`), then open *Site administration, Notifications*. Install it on **every** system in your chain, because it has to exist on the target to do the restoring. [Getting started](docs/getting-started.md) has the rest.
+## Related Moodle functions
 
-Requires Moodle 4.5 to 5.3, PHP 8.1 or newer and the PHP `openssl` extension.
+- **`config.php`:** Values that should never come from the database can be set there, for example with
+  `$CFG->forced_plugin_settings`. This is the preferred solution where it is possible. Config Keeper shows such
+  settings as *Locked* and does not write them.
+- **Admin presets:** The core tool transfers a configuration to another site. Config Keeper restores the values that
+  one system had before a move.
+
+[How it works](docs/how-it-works.md#comparison-with-related-moodle-functions) contains the detailed comparison.
 
 ## Documentation
 
-| | |
-|---|---|
-| [Getting started](docs/getting-started.md) | Install, first snapshot, what to look at |
-| [Migration guide](docs/migration-guide.md) | Staging to live, live to staging, in-place upgrade, test chain, step by step |
-| [How it works](docs/how-it-works.md) | Snapshots, scope, maps, the decisions behind it |
+| Document | Content |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Installation and first snapshot |
+| [Migration guide](docs/migration-guide.md) | Staging to production, production to staging, upgrade in place, chains |
+| [How it works](docs/how-it-works.md) | Snapshots, scope, maps, runs and design decisions |
 | [Maps and rules](docs/maps-and-rules.md) | The four rule types with examples |
-| [What is covered](docs/what-is-covered.md) | Keys, adapters, what is not covered |
-| [Security](docs/security.md) | Secrets, passphrases, permissions |
-| [Troubleshooting](docs/troubleshooting.md) | The messages and what to do |
-| [Development](docs/development.md) | Tests, CI, known soft spots |
+| [What is covered](docs/what-is-covered.md) | Keys, adapters and settings that are not covered |
+| [Security](docs/security.md) | Secrets, passphrases, permissions and audit |
+| [Troubleshooting](docs/troubleshooting.md) | Messages, causes and solutions |
+| [Development](docs/development.md) | Code layout, tests, unverified parts |
 
-## Status
+## Capabilities
 
-Version 0.1.1, alpha.
+| Capability | Default roles | Purpose |
+| --- | --- | --- |
+| `tool/configkeeper:view` | None (site administrators) | See snapshots, plans and history |
+| `tool/configkeeper:capture` | None (site administrators) | Save, import, export and delete snapshots; edit maps |
+| `tool/configkeeper:apply` | None (site administrators) | Apply restores and roll them back |
 
-**Run:** the plain-PHP tests (66 of them: key patterns, detection, scope, translation of text, JSON and serialised values, the planner, the encrypted export file, and a whole staging-to-live story played through in memory). Every PHP file passes a syntax check and no line is over 132 characters.
+The pages also require `moodle/site:config`.
 
-**IMPORTANT:** Use at your own risk, and backup, backup, backup: The database tests (snapshots, apply and rollback, OAuth 2 adapter, privacy etc), Moodle's code checker and the CI workflow, and every page of the web interface. Treat the OAuth 2 and external tool adapters as the least certain parts, because they write straight to core tables. Try it on a copy first. [docs/development.md](docs/development.md) lists the soft spots.
+## Security and privacy
 
-## Contributing
+- Values recognised as secrets are encrypted in the database with Moodle's encryption and are not displayed.
+- Export files contain secrets only when a passphrase is given. They are then encrypted with AES-256-GCM. All other
+  values in the file are readable, so the file should be treated as internal.
+- The list of site administrators, default roles, version numbers and similar settings are never restored.
+- Snapshots, exports, imports, restores and rollbacks are recorded as Moodle events.
+- The Privacy API is implemented. The plugin stores the user id of the person who saved a snapshot or applied a
+  restore.
+- The plugin provides no web services.
 
-Issues and pull requests are welcome. Please never paste real tokens or secrets into an issue. Copyright 2026 Fliega ([@Fliega](https://github.com/Fliega)), GPL v3 or later, see [LICENSE](LICENSE).
+## Known limitations
+
+- The web pages and the command line tool are not covered by automated tests.
+- The adapters for OAuth 2 services and external tools write directly to core tables. They are the least verified
+  parts. [Development](docs/development.md#unverified-parts) has the complete list.
+- The detection of environment specific settings and secrets is based on names and values and can be wrong. Check the
+  plan before applying it, and add patterns where needed.
+- A complete restore cannot be guaranteed. Settings in `config.php`, files such as logos, and settings that plugins
+  keep in their own tables are not covered. See [What is covered](docs/what-is-covered.md#not-covered).
+- Callbacks that run when an administration page is saved are not run by a restore.
+- Services and tools with duplicate names are skipped, and the snapshot shows a warning.
+- For plans with more than about a thousand changes, use the command line tool, because PHP can cut long forms.
+
+## Support and contributing
+
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
+
+## License
+
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Provided without warranty; use at your own risk.

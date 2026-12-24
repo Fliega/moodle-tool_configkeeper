@@ -40,7 +40,7 @@ final class rule_form_test extends \advanced_testcase {
         $repo = new map_repository();
         $mapid = $repo->save_map((object) ['name' => 'map']);
         $repo->save_rule((object) ['mapid' => $mapid, 'ruletype' => 'override', 'keypattern' => 'cfg:a/b',
-            'replacevalue' => 'MYVALUE', 'sensitive' => $sensitive ? 1 : 0]);
+            'replacevalue' => 'MYVALUE', 'issecret' => $sensitive ? 1 : 0]);
         return [$repo, $mapid, $repo->rules($mapid)[0]];
     }
 
@@ -74,13 +74,13 @@ final class rule_form_test extends \advanced_testcase {
         $this->resetAfterTest();
         [$repo, $mapid, $rule] = $this->rule(true);
         $data = ['id' => $rule->id, 'mapid' => $mapid, 'ruletype' => 'override', 'keypattern' => 'cfg:a/c',
-            'replacevalue' => '', 'sensitive' => 1];
+            'replacevalue' => '', 'issecret' => 1];
         $repo->save_rule((object) $data);
         $this->assertSame('cfg:a/c', $repo->rules($mapid)[0]->keypattern);
         $this->assertSame('MYVALUE', $repo->rules($mapid)[0]->replacevalue);
 
         // Without the mark the stored value must not come back in readable form.
-        $repo->save_rule((object) (['sensitive' => 0] + $data));
+        $repo->save_rule((object) (['issecret' => 0] + $data));
         $this->assertSame('', $repo->rules($mapid)[0]->replacevalue);
     }
 
@@ -89,8 +89,8 @@ final class rule_form_test extends \advanced_testcase {
         [, $mapid, $rule] = $this->rule(true);
         $form = new rule_form(null, ['rule' => $rule]);
         $data = ['mapid' => $mapid, 'ruletype' => 'override', 'keypattern' => 'cfg:a/b', 'findvalue' => '',
-            'replacevalue' => '', 'sensitive' => 1];
+            'replacevalue' => '', 'issecret' => 1];
         $this->assertArrayNotHasKey('replacevalue', $form->validation($data, []));
-        $this->assertArrayHasKey('replacevalue', $form->validation(['sensitive' => 0] + $data, []));
+        $this->assertArrayHasKey('replacevalue', $form->validation(['issecret' => 0] + $data, []));
     }
 }
