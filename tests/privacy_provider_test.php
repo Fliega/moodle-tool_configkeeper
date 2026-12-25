@@ -17,6 +17,7 @@
 namespace tool_configkeeper;
 
 use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
 use tool_configkeeper\local\snapshot_manager;
 use tool_configkeeper\privacy\provider;
@@ -41,5 +42,17 @@ final class privacy_provider_test extends provider_testcase {
         provider::delete_data_for_user(new approved_contextlist($user, 'tool_configkeeper', $contextlist->get_contextids()));
         $this->assertSame(0, (int) $DB->get_field('tool_configkeeper_snap', 'userid', ['name' => 'x']));
         $this->assertCount(0, provider::get_contexts_for_userid($user->id));
+    }
+
+    public function test_export_holds_snapshots_with_the_same_name(): void {
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        foreach ([1, 2] as $unused) {
+            (new snapshot_manager())->capture('x', '', '', $user->id);
+        }
+        $context = \context_system::instance();
+        $this->export_context_data_for_user($user->id, $context, 'tool_configkeeper');
+        $data = writer::with_context($context)->get_data([get_string('pluginname', 'tool_configkeeper')]);
+        $this->assertCount(2, $data->snapshots);
     }
 }

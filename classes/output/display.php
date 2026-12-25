@@ -74,7 +74,7 @@ final class display {
             return \html_writer::span(get_string('empty', 'tool_configkeeper'), 'text-muted');
         }
         return \html_writer::tag('code', s(\core_text::strlen($value) > self::MAXLEN
-            ? \core_text::substr($value, 0, self::MAXLEN) . '…' : $value));
+            ? \core_text::substr($value, 0, self::MAXLEN) . '…' : $value), ['class' => 'tool_configkeeper-value']);
     }
 
     /**
@@ -87,12 +87,13 @@ final class display {
         $colours = [
             planner::CHANGE => 'bg-primary', planner::SAME => 'bg-success', planner::LOCKED => 'bg-warning text-dark',
             planner::GONE => 'bg-warning text-dark', planner::NOSECRET => 'bg-warning text-dark',
-            planner::SKIPPED => 'bg-secondary', planner::OUTOFSCOPE => 'bg-secondary', planner::EXCLUDED => 'bg-secondary',
+            planner::SKIPPED => 'bg-secondary text-dark', planner::OUTOFSCOPE => 'bg-secondary text-dark',
+            planner::EXCLUDED => 'bg-secondary text-dark',
             planner::DENIED => 'bg-dark',
         ];
         return \html_writer::span(
             get_string('status_' . $status, 'tool_configkeeper'),
-            'badge ' . ($colours[$status] ?? 'bg-secondary')
+            'badge ' . ($colours[$status] ?? 'bg-secondary text-dark')
         );
     }
 

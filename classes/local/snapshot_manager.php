@@ -74,12 +74,16 @@ class snapshot_manager {
             'name' => $name, 'environment' => $environment, 'wwwroot' => $CFG->wwwroot, 'moodlerelease' => $CFG->release ?? '',
             'source' => $source, 'itemcount' => 0, 'note' => $note, 'userid' => $userid, 'timecreated' => time(),
         ];
-        $snap->id = $DB->insert_record('tool_configkeeper_snap', $snap);
+        $snap->id = $this->add($snap);
         $warnings = [];
         $batch = [];
         $count = 0;
         foreach ($this->target->adapters() as $adapter) {
             foreach ($adapter->collect() as $key => $value) {
+                if (\core_text::strlen($key) > snapshot_file::MAXKEY) {
+                    $warnings[] = 'name too long, skipped: ' . $key;
+                    continue;
+                }
                 [$sensitive, $environmental] = $policy->classify($key, $value);
                 $batch[] = (object) [
                     'snapid' => $snap->id, 'itemkey' => $key,
@@ -105,6 +109,20 @@ class snapshot_manager {
         ])->trigger();
         $snap->warnings = $warnings;
         return $snap;
+    }
+
+    /**
+     * Saves the record of a snapshot. Its labels come from settings and files, so they are cut to what fits.
+     *
+     * @param \stdClass $snap
+     * @return int
+     */
+    private function add(\stdClass $snap): int {
+        global $DB;
+        foreach (['name' => 255, 'environment' => 100, 'wwwroot' => 255, 'moodlerelease' => 100] as $field => $length) {
+            $snap->$field = \core_text::substr($snap->$field, 0, $length);
+        }
+        return $DB->insert_record('tool_configkeeper_snap', $snap);
     }
 
     /**
@@ -268,7 +286,7 @@ class snapshot_manager {
             'moodlerelease' => (string) ($meta['release'] ?? ''), 'source' => 'import', 'itemcount' => count($parsed['items']),
             'note' => (string) ($meta['note'] ?? ''), 'userid' => $userid, 'timecreated' => time(),
         ];
-        $snap->id = $DB->insert_record('tool_configkeeper_snap', $snap);
+        $snap->id = $this->add($snap);
         $batch = [];
         foreach ($parsed['items'] as $item) {
             // The file may come from anywhere, so what this system knows to be a secret is one, whatever the file says.

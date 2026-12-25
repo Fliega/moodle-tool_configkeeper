@@ -36,6 +36,7 @@ class map_form extends \moodleform {
         $mform->addElement('text', 'name', get_string('mapname', 'tool_configkeeper'), ['size' => 50]);
         $mform->setType('name', PARAM_TEXT);
         $mform->addRule('name', null, 'required', null, 'client');
+        $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255);
         $mform->addElement('textarea', 'description', get_string('description'), ['rows' => 2, 'cols' => 50]);
         $mform->setType('description', PARAM_TEXT);
         $this->add_action_buttons(true);

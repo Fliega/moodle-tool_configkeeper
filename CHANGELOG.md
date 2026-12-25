@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.3 (alpha)
+
+- A long name for this system in the settings, or a service with a very long name, no longer stops every snapshot,
+  the nightly one included. Labels are cut to what fits, and settings that cannot be stored are left out with a warning
+- Forms say when a name or pattern is too long, and files with content that cannot be stored are refused with a message
+- The export of personal data holds every snapshot and every restore of a person. Those with the same name were left
+  out except for one
+- Long values break inside of their column, so that the status of a restore stays on the screen, and the grey labels of
+  a restore plan are readable
+
 ## 0.1.2 (alpha)
 
 - Works on MySQL and MariaDB. Two column names are reserved words there, so snapshots, rules and the history could not
