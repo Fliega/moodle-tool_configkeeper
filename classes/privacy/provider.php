@@ -83,14 +83,14 @@ class provider implements
             'snapshots' => array_values($DB->get_records(
                 'tool_configkeeper_snap',
                 ['userid' => $userid],
-                '',
-                'name, environment, source, timecreated'
+                'id',
+                'id, name, environment, source, timecreated'
             )),
             'runs' => array_values($DB->get_records(
                 'tool_configkeeper_run',
                 ['userid' => $userid],
-                '',
-                'snapname, mapname, status, applied, failed, timecreated'
+                'id',
+                'id, snapname, mapname, status, applied, failed, timecreated'
             )),
         ];
         writer::with_context($context)->export_data([get_string('pluginname', 'tool_configkeeper')], (object) $data);

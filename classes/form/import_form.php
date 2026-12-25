@@ -44,6 +44,7 @@ class import_form extends \moodleform {
         $mform->addHelpButton('passphrase', 'passphraseimport', 'tool_configkeeper');
         $mform->addElement('text', 'name', get_string('snapname', 'tool_configkeeper'), ['size' => 50]);
         $mform->setType('name', PARAM_TEXT);
+        $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255);
         $mform->addHelpButton('name', 'importname', 'tool_configkeeper');
         $this->add_action_buttons(false, get_string('import', 'tool_configkeeper'));
     }

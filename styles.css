@@ -1,0 +1,6 @@
+/* Long values break inside of their column, so that the columns after them stay on the screen. */
+.table .tool_configkeeper-value {
+    display: inline-block;
+    min-width: 12rem;
+    overflow-wrap: anywhere;
+}

@@ -134,7 +134,9 @@ class map_repository {
      * @return int map id
      */
     public function create_with_rules(string $name, array $rules): int {
-        $mapid = $this->save_map((object) ['name' => $name, 'description' => get_string('importedmap', 'tool_configkeeper')]);
+        $mapid = $this->save_map((object) [
+            'name' => \core_text::substr($name, 0, 255), 'description' => get_string('importedmap', 'tool_configkeeper'),
+        ]);
         foreach ($rules as $rule) {
             $this->save_rule((object) [
                 'mapid' => $mapid, 'ruletype' => $rule->type, 'keypattern' => $rule->keypattern,

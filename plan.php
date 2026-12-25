@@ -82,9 +82,10 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value
 echo html_writer::div(html_writer::label(get_string('map', 'tool_configkeeper'), 'mapid')
     . html_writer::select($maps, 'mapid', $mapid, false, ['id' => 'mapid', 'class' => 'form-select']), 'col-md-3');
 echo html_writer::div(html_writer::label(get_string('restoremode', 'tool_configkeeper'), 'mode')
-    . html_writer::select($modes, 'mode', $mode, false, ['id' => 'mode', 'class' => 'form-select']), 'col-md-4');
-echo html_writer::div(html_writer::checkbox('reverse', 1, (bool) $reverse, get_string('reversemap', 'tool_configkeeper'))
-    . html_writer::tag('button', get_string('update'), ['class' => 'btn btn-secondary ms-2']), 'col-md-5 align-self-end');
+    . html_writer::select($modes, 'mode', $mode, false, ['id' => 'mode', 'class' => 'form-select']), 'col-md-5');
+$backwards = get_string('reversemap', 'tool_configkeeper');
+echo html_writer::div(html_writer::checkbox('reverse', 1, (bool) $reverse, $backwards, ['class' => 'me-1'])
+    . html_writer::tag('button', get_string('update'), ['class' => 'btn btn-secondary ms-2']), 'col-md-4 align-self-end');
 echo html_writer::end_tag('form');
 
 // Summary.

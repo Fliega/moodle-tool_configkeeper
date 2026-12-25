@@ -27,6 +27,9 @@ final class snapshot_file {
     /** @var int File format version. */
     public const FORMAT = 1;
 
+    /** @var int longest key and pattern the tables can hold */
+    public const MAXKEY = 255;
+
     /**
      * Writes the file.
      *
@@ -113,7 +116,7 @@ final class snapshot_file {
         }
         $items = [];
         foreach ($doc['items'] as $entry) {
-            if (!isset($entry['key']) || !is_string($entry['key'])) {
+            if (!isset($entry['key']) || !is_string($entry['key']) || isset($items[$entry['key']])) {
                 throw new file_exception('error_notafile');
             }
             try {
@@ -123,7 +126,10 @@ final class snapshot_file {
             }
             $sensitive = !empty($entry['sensitive']);
             $value = $sensitive ? ($secrets['item:' . $entry['key']] ?? null) : ($entry['value'] ?? null);
-            $items[] = (object) ['itemkey' => $entry['key'], 'value' => $value === null ? null : (string) $value,
+            if (mb_strlen($entry['key']) > self::MAXKEY || is_array($value)) {
+                throw new file_exception('error_notafile');
+            }
+            $items[$entry['key']] = (object) ['itemkey' => $entry['key'], 'value' => $value === null ? null : (string) $value,
                 'issecret' => $sensitive ? 1 : 0, 'environmental' => !empty($entry['environmental']) ? 1 : 0];
         }
         $rules = [];
@@ -134,10 +140,15 @@ final class snapshot_file {
             }
             $sensitive = !empty($entry['sensitive']);
             $replace = $sensitive ? ($secrets['rule:' . $n] ?? '') : ($entry['replace'] ?? '');
+            $texts = array_filter([$entry['keypattern'] ?? '*', $entry['find'] ?? '', $replace], 'is_scalar');
+            if (count($texts) < 3 || mb_strlen((string) $texts[0]) > self::MAXKEY) {
+                throw new file_exception('error_notafile');
+            }
             $rules[] = (object) ['type' => $type, 'keypattern' => (string) ($entry['keypattern'] ?? '*'),
                 'findvalue' => (string) ($entry['find'] ?? ''), 'replacevalue' => (string) $replace,
                 'issecret' => $sensitive ? 1 : 0, 'enabled' => !isset($entry['enabled']) || !empty($entry['enabled']) ? 1 : 0];
         }
-        return ['meta' => (array) ($doc['meta'] ?? []), 'items' => $items, 'rules' => $rules, 'locked' => $locked];
+        $meta = array_filter((array) ($doc['meta'] ?? []), 'is_scalar');
+        return ['meta' => $meta, 'items' => array_values($items), 'rules' => $rules, 'locked' => $locked];
     }
 }

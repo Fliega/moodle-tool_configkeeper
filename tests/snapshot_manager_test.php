@@ -194,4 +194,28 @@ final class snapshot_manager_test extends \advanced_testcase {
         $this->assertInstanceOf(event\snapshot_imported::class, $events[2]);
         $this->assertEquals($imported->id, $events[2]->objectid);
     }
+
+    public function test_long_labels_do_not_stop_a_snapshot(): void {
+        $this->resetAfterTest();
+        $manager = new snapshot_manager();
+        $snap = $manager->capture(str_repeat('n', 300), str_repeat('e', 150));
+        $this->assertSame(255, strlen($snap->name));
+        $this->assertSame(100, strlen($snap->environment));
+        $json = json_encode(['format' => 1, 'meta' => ['name' => str_repeat('n', 300), 'environment' => str_repeat('e', 150),
+            'map' => str_repeat('m', 300)], 'items' => [['key' => 'cfg:a/b', 'value' => '1']], 'rules' => [['type' => 'skip']]]);
+        $snap = $manager->import($json, null);
+        $this->assertSame(1, $snap->itemcount);
+        $this->assertCount(1, (new map_repository())->rules($snap->mapid));
+    }
+
+    public function test_settings_with_a_name_that_is_too_long_are_left_out(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $issuer = \core\oauth2\api::create_standard_issuer('google');
+        $DB->set_field('oauth2_issuer', 'name', str_repeat('x', 250), ['id' => $issuer->get('id')]);
+        $snap = (new snapshot_manager())->capture('before');
+        $this->assertGreaterThan(100, $snap->itemcount);
+        $this->assertStringContainsString('name too long', implode(' ', $snap->warnings));
+    }
 }

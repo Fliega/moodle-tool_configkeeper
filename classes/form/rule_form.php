@@ -48,6 +48,7 @@ class rule_form extends \moodleform {
         $mform->addElement('text', 'keypattern', get_string('keypattern', 'tool_configkeeper'), ['size' => 50]);
         $mform->setType('keypattern', PARAM_RAW_TRIMMED);
         $mform->setDefault('keypattern', '*');
+        $mform->addRule('keypattern', get_string('maximumchars', '', 255), 'maxlength', 255);
         $mform->addHelpButton('keypattern', 'keypattern', 'tool_configkeeper');
 
         $mform->addElement('text', 'findvalue', get_string('findvalue', 'tool_configkeeper'), ['size' => 50]);

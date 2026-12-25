@@ -128,4 +128,37 @@ final class snapshot_file_test extends \basic_testcase {
             $this->assertSame('error_notafile', $e->getMessage());
         }
     }
+
+    /**
+     * Files that cannot be stored are refused before anything is saved.
+     *
+     * @dataProvider unusable_files
+     * @param array $doc content of the file
+     */
+    public function test_unusable_content_is_refused(array $doc): void {
+        $this->expectException(file_exception::class);
+        $this->expectExceptionMessage('error_notafile');
+        snapshot_file::parse(json_encode(['format' => 1] + $doc), null);
+    }
+
+    /**
+     * Files with content that does not fit.
+     *
+     * @return array[]
+     */
+    public static function unusable_files(): array {
+        return [
+            'the same setting twice' => [['items' => [['key' => 'cfg:a/b', 'value' => '1'], ['key' => 'cfg:a/b', 'value' => '2']]]],
+            'a key that is too long' => [['items' => [['key' => 'cfg:a/' . str_repeat('b', 250), 'value' => '1']]]],
+            'a list as value' => [['items' => [['key' => 'cfg:a/b', 'value' => ['1']]]]],
+            'a pattern that is too long' => [[
+                'items' => [], 'rules' => [['type' => 'skip', 'keypattern' => str_repeat('b', 256)]],
+            ]],
+        ];
+    }
+
+    public function test_lists_in_the_description_are_ignored(): void {
+        $json = json_encode(['format' => 1, 'meta' => ['name' => ['x'], 'note' => 'y'], 'items' => []]);
+        $this->assertSame(['note' => 'y'], snapshot_file::parse($json, null)['meta']);
+    }
 }
