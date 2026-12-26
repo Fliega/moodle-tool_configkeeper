@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The plugin has its own icon
+
 ## 0.1.3 (alpha)
 
 - A long name for this system in the settings, or a service with a very long name, no longer stops every snapshot,
