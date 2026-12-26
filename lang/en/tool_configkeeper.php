@@ -70,6 +70,7 @@ $string['error_nosuchissuer'] = 'There is no OAuth 2 service called {$a} on this
 $string['error_nosuchtool'] = 'There is no external tool called {$a} on this system.';
 $string['error_notafile'] = 'This is not a Config Keeper export file.';
 $string['error_notstored'] = 'The value was written but reading it back gave something else';
+$string['error_notwritten'] = 'The file could not be written. Check the folder and its permissions.';
 $string['error_protected'] = 'The setting is protected on this system, so it was left alone';
 $string['error_unknownadapter'] = 'No handler for the setting {$a}.';
 $string['error_unknownfield'] = 'Unknown field {$a}.';

@@ -42,7 +42,7 @@ class capture_form extends \moodleform {
         $mform->addRule('environment', get_string('maximumchars', '', 100), 'maxlength', 100);
         $mform->addHelpButton('environment', 'environment', 'tool_configkeeper');
         $mform->addElement('textarea', 'note', get_string('note', 'tool_configkeeper'), ['rows' => 2, 'cols' => 50]);
-        $mform->setType('note', PARAM_TEXT);
+        $mform->setType('note', PARAM_RAW_TRIMMED);
         $this->add_action_buttons(false, get_string('capture', 'tool_configkeeper'));
     }
 }

@@ -47,6 +47,10 @@ class lti_adapter implements adapter {
      */
     private function types(): array {
         global $DB;
+        // The activity "External tool" can be uninstalled.
+        if (!$DB->get_manager()->table_exists('lti_types')) {
+            return [];
+        }
         $names = [];
         $dupes = [];
         foreach ($DB->get_records('lti_types', null, 'id', 'id, name') as $type) {
@@ -104,6 +108,7 @@ class lti_adapter implements adapter {
             throw new \moodle_exception('error_nosuchtool', 'tool_configkeeper', '', $scope);
         }
         if ($field === 'baseurl') {
+            $this->move_domain($id, $value);
             $DB->set_field('lti_types', 'baseurl', $value, ['id' => $id]);
             $DB->set_field('lti_types', 'timemodified', time(), ['id' => $id]);
         } else if (strpos($field, self::CFG) === 0) {
@@ -115,6 +120,24 @@ class lti_adapter implements adapter {
             );
         } else {
             throw new \moodle_exception('error_unknownfield', 'tool_configkeeper', '', $field);
+        }
+    }
+
+    /**
+     * Changes the domain by which Moodle finds the tool for an address, if it comes from the address of the tool.
+     *
+     * @param int $id the tool
+     * @param string $url its new address
+     */
+    private function move_domain(int $id, string $url): void {
+        global $CFG, $DB;
+        if (!is_readable($CFG->dirroot . '/mod/lti/locallib.php')) {
+            return;
+        }
+        require_once($CFG->dirroot . '/mod/lti/locallib.php');
+        $type = $DB->get_record('lti_types', ['id' => $id], 'baseurl, tooldomain', MUST_EXIST);
+        if ((string) $type->tooldomain === (string) lti_get_domain_from_url($type->baseurl)) {
+            $DB->set_field('lti_types', 'tooldomain', (string) lti_get_domain_from_url($url), ['id' => $id]);
         }
     }
 

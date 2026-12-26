@@ -161,4 +161,28 @@ final class snapshot_file_test extends \basic_testcase {
         $json = json_encode(['format' => 1, 'meta' => ['name' => ['x'], 'note' => 'y'], 'items' => []]);
         $this->assertSame(['note' => 'y'], snapshot_file::parse($json, null)['meta']);
     }
+
+    public function test_relative_paths_belong_to_the_folder_of_the_user(): void {
+        $this->assertSame('/home/ada/live.json', snapshot_file::absolute_path('live.json', '/home/ada'));
+        $this->assertSame('/home/ada/../live.json', snapshot_file::absolute_path('../live.json', '/home/ada'));
+        foreach (['/secure/live.json', 'C:\\secure\\live.json', 'c:/live.json', 'php://stdout'] as $file) {
+            $this->assertSame($file, snapshot_file::absolute_path($file, '/home/ada'));
+        }
+    }
+
+    public function test_written_file_is_private(): void {
+        $file = tempnam(sys_get_temp_dir(), 'keeper');
+        unlink($file);
+        snapshot_file::write($file, '{}');
+        $this->assertSame('{}', file_get_contents($file));
+        $this->assertSame(0600, fileperms($file) & 0777);
+        unlink($file);
+        $thrown = '';
+        try {
+            snapshot_file::write($file . '/missing/live.json', '{}');
+        } catch (file_exception $e) {
+            $thrown = $e->getMessage();
+        }
+        $this->assertSame('error_notwritten', $thrown);
+    }
 }

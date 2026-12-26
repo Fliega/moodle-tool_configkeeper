@@ -17,6 +17,7 @@
 namespace tool_configkeeper;
 
 use tool_configkeeper\adapter\config_adapter;
+use tool_configkeeper\adapter\lti_adapter;
 use tool_configkeeper\adapter\oauth2_adapter;
 
 /**
@@ -27,6 +28,7 @@ use tool_configkeeper\adapter\oauth2_adapter;
  * @copyright  2026 Fliega <https://github.com/Fliega>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_configkeeper\adapter\config_adapter
+ * @covers     \tool_configkeeper\adapter\lti_adapter
  * @covers     \tool_configkeeper\adapter\oauth2_adapter
  */
 final class adapters_test extends \advanced_testcase {
@@ -79,6 +81,39 @@ final class adapters_test extends \advanced_testcase {
         $adapter->set('Staging SSO', 'endpoint:token_endpoint', 'https://live.example.com/token');
         $this->assertSame('https://live.example.com', $adapter->get('Staging SSO', 'baseurl'));
         $this->assertSame('https://live.example.com/token', $adapter->get('Staging SSO', 'endpoint:token_endpoint'));
+    }
+
+    public function test_lti_adapter_moves_the_domain_with_the_address(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        require_once($CFG->dirroot . '/mod/lti/locallib.php');
+        $state = (object) ['state' => LTI_TOOL_STATE_CONFIGURED, 'course' => SITEID];
+        $id = lti_add_type($state, (object) ['lti_typename' => 'Library', 'lti_toolurl' => 'https://a.example.org/x']);
+        $adapter = new lti_adapter();
+        $adapter->set('Library', 'baseurl', 'https://b.example.net/x');
+        $this->assertSame('https://b.example.net/x', $adapter->get('Library', 'baseurl'));
+        $this->assertSame('b.example.net', $DB->get_field('lti_types', 'tooldomain', ['id' => $id]));
+        $this->assertSame((string) $id, lti_get_tool_by_url_match('https://b.example.net/x', SITEID)->id);
+
+        // A domain that somebody chose stays.
+        $DB->set_field('lti_types', 'tooldomain', 'chosen.example', ['id' => $id]);
+        $adapter->set('Library', 'baseurl', 'https://c.example.net/x');
+        $this->assertSame('chosen.example', $DB->get_field('lti_types', 'tooldomain', ['id' => $id]));
+    }
+
+    public function test_lti_adapter_without_the_activity(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $manager = $DB->get_manager();
+        $manager->rename_table(new \xmldb_table('lti_types'), 'lti_types_away');
+        try {
+            $adapter = new lti_adapter();
+            $this->assertSame([], iterator_to_array($adapter->collect()));
+            $this->assertNull($adapter->get('Library', 'baseurl'));
+        } finally {
+            $manager->rename_table(new \xmldb_table('lti_types_away'), 'lti_types');
+        }
     }
 
     public function test_config_adapter_respects_preventexecpath(): void {

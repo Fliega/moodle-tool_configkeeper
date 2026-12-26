@@ -89,6 +89,33 @@ final class snapshot_file {
     }
 
     /**
+     * Completes a relative path.
+     *
+     * @param string $file the path as it was given
+     * @param string $folder the folder in which it was given
+     * @return string
+     */
+    public static function absolute_path(string $file, string $folder): string {
+        return preg_match('~^([a-z]:)?[/\\\\]|^[a-z0-9.]+://~i', $file) ? $file : $folder . '/' . $file;
+    }
+
+    /**
+     * Writes an export file that only the current user may read.
+     *
+     * @param string $file absolute path
+     * @param string $json the content
+     */
+    public static function write(string $file, string $json): void {
+        $mask = umask(0077);
+        $written = @file_put_contents($file, $json);
+        umask($mask);
+        if ($written !== strlen($json)) {
+            throw new file_exception('error_notwritten');
+        }
+        @chmod($file, 0600);
+    }
+
+    /**
      * Reads the file.
      *
      * @param string $json the file content

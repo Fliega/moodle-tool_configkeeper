@@ -99,6 +99,16 @@ final class translator_test extends \basic_testcase {
         $this->assertSame('https://www.example.com/p', $res['value']);
     }
 
+    public function test_regex_keeps_serialised_values_readable(): void {
+        $value = serialize(['url' => 'https://staging.example.com/a', 'n' => [1, true, 'staging.example.com']]);
+        $rule = ['type' => 'regex', 'keypattern' => '*', 'findvalue' => '~\bstaging\.example\.com~',
+            'replacevalue' => 'www.example.org'];
+        $expected = serialize(['url' => 'https://www.example.org/a', 'n' => [1, true, 'www.example.org']]);
+        $this->assertSame($expected, translator::apply('cfg:a/b', $value, [$rule])['value']);
+        // This only looks serialised.
+        $this->assertSame('a: www.example.org', translator::apply('cfg:a/b', 'a: staging.example.com', [$rule])['value']);
+    }
+
     public function test_invalid_regex_changes_nothing(): void {
         $rule = ['type' => 'regex', 'keypattern' => '*', 'findvalue' => '([', 'replacevalue' => 'x'];
         $this->assertSame('v', translator::apply('cfg:a/b', 'v', [$rule])['value']);

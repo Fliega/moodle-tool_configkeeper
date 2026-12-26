@@ -90,8 +90,24 @@ The images are mockups based on the page layout. They are not captures of a runn
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 0.1.4 (alpha) |
+| Release | 0.1.5 (alpha) |
 | Dependencies | PHP extension `openssl`. No other plugins. |
+
+## Quality
+
+Version 0.1.5, 26 December 2026:
+
+| What | How much |
+| --- | --- |
+| Unit tests | 119 tests with 347 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL and MariaDB) |
+| Load | Snapshot, plan, export and import with 6,300 and 23,300 settings; restore of 2,027 settings at once |
+| Move | Site moved to another address with a map, and moved back with a rollback |
+| Rights | Pages and requests as visitor, student, teacher, manager and administrator |
+| Update | Snapshots, runs and export files of the last version still work after the update |
+
+There are no automatic browser tests. Not tested: login with a real OAuth 2 provider, launch of a real external tool, and
+other browsers than Chrome. These figures do not replace a trial on your own site. The
+[test plan](docs/TEST_PLAN.md) has all cases, the test data and the measured times.
 
 ## Installation
 
@@ -180,9 +196,9 @@ The pages also require `moodle/site:config`.
 
 ## Known limitations
 
-- The web pages and the command line tool are not covered by automated tests.
-- The adapters for OAuth 2 services and external tools write directly to core tables. They are the least verified
-  parts. [Development](docs/development.md#unverified-parts) has the complete list.
+- The web pages and the command line tool are not covered by automated tests, only by the [test plan](docs/TEST_PLAN.md).
+- The adapters for OAuth 2 services and external tools write directly to core tables. They have not been tried with the
+  login of a real provider or a real tool. [Development](docs/development.md#unverified-parts) has the complete list.
 - The detection of environment specific settings and secrets is based on names and values and can be wrong. Check the
   plan before applying it, and add patterns where needed.
 - A complete restore cannot be guaranteed. Settings in `config.php`, files such as logos, and settings that plugins

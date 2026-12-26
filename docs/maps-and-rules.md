@@ -33,12 +33,14 @@ set something you know must be different on the target.
 
 ## Text rules and structured values
 
-Some settings are not plain text. *Replace text* handles them as follows:
+Some settings are not plain text. They are handled as follows:
 
 - **PHP-serialised values** (`a:2:{s:3:"url";s:29:"https://...`) store the length of each string. A plain text
   replacement would corrupt them. Config Keeper unserialises, replaces inside each string, and serialises again. Objects
-  inside are never rewritten, the value is left as it was.
-- **JSON values** escape slashes (`https:\/\/host`). For a pair that contains a slash, the escaped form is replaced too.
+  inside are never rewritten, the value is left as it was. This is the same for *Replace by pattern*: the pattern sees
+  each string, not the serialised form.
+- **JSON values** escape slashes (`https:\/\/host`). For a *Replace text* pair that contains a slash, the escaped form
+  is replaced too.
 - **Plain text and HTML** (for example a footer with links) are replaced as text.
 
 ## Applying a map backwards

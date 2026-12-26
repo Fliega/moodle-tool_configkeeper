@@ -155,8 +155,8 @@ final class translator {
             if ($reverse || !self::valid_regex($find)) {
                 return $value;
             }
-            $out = self::quietly(fn() => preg_replace($find, $replace, $value));
-            return $out === null ? $value : $out;
+            $swap = fn(string $text): string => self::quietly(fn() => preg_replace($find, $replace, $text)) ?? $text;
+            return self::replace_serialised($swap, $value) ?? $swap($value);
         }
         if ($rule['type'] !== self::REPLACE) {
             return $value;
@@ -179,16 +179,9 @@ final class translator {
      * @return string
      */
     public static function replace_text(string $find, string $replace, string $value): string {
-        if (preg_match('~^[abOsid]:~', $value) || $value === 'N;') {
-            // Classes are never loaded, and values with objects are left alone below.
-            // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
-            $data = self::quietly(fn() => unserialize($value, ['allowed_classes' => false]));
-            if ($data !== false || $value === 'b:0;') {
-                if (self::has_object($data)) {
-                    return $value;
-                }
-                return serialize(self::walk($data, $find, $replace));
-            }
+        $out = self::replace_serialised(fn(string $text): string => str_ireplace($find, $replace, $text), $value);
+        if ($out !== null) {
+            return $out;
         }
         $out = str_ireplace($find, $replace, $value);
         $first = ltrim($value)[0] ?? '';
@@ -199,21 +192,40 @@ final class translator {
     }
 
     /**
+     * Swaps text in the strings of a serialised value, which stores the length of each string.
+     *
+     * @param callable $swap changes one string
+     * @param string $value the value
+     * @return string|null null if the value is not serialised
+     */
+    private static function replace_serialised(callable $swap, string $value): ?string {
+        if (!preg_match('~^[abOsid]:~', $value) && $value !== 'N;') {
+            return null;
+        }
+        // Classes are never loaded, and values with objects are left alone below.
+        // phpcs:ignore moodle.PHP.ForbiddenFunctions.Found
+        $data = self::quietly(fn() => unserialize($value, ['allowed_classes' => false]));
+        if ($data === false && $value !== 'b:0;') {
+            return null;
+        }
+        return self::has_object($data) ? $value : serialize(self::walk($data, $swap));
+    }
+
+    /**
      * Walks a structure and swaps text in every string, keys included.
      *
      * @param mixed $data the data
-     * @param string $find text to find
-     * @param string $replace text to put in
+     * @param callable $swap changes one string
      * @return mixed
      */
-    private static function walk($data, string $find, string $replace) {
+    private static function walk($data, callable $swap) {
         if (is_string($data)) {
-            return str_ireplace($find, $replace, $data);
+            return $swap($data);
         }
         if (is_array($data)) {
             $out = [];
             foreach ($data as $k => $v) {
-                $out[is_string($k) ? str_ireplace($find, $replace, $k) : $k] = self::walk($v, $find, $replace);
+                $out[is_string($k) ? $swap($k) : $k] = self::walk($v, $swap);
             }
             return $out;
         }

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.5 (alpha) (2026-12-26)
+
+Please check the folder `admin/tool/configkeeper/cli` on your server after the update. If it contains anything but `keeper.php`,
+it is an export file from an earlier version: move it to a safe place or delete it.
+
+- Security: an export on the command line with a relative path (`--file=live.json`) was saved in the folder of the script, where the web
+  server could give it to anyone who guessed the name. It is now saved in the folder where the command was given. Values
+  recognised as secrets are not readable in such a file, but host names and account names are
+- An export that cannot be written ends with an error. It said "Wrote" before, although there was no file
+- A plan or restore with a map or snapshot that does not exist is refused. It ran without the map before, so that addresses of the
+  other system could be written
+- *Replace by pattern* keeps PHP-serialised values readable. Settings changed by such a rule may have become unusable: roll the
+  run back, or apply it again after the update
+- Rolling back a second time tries again what was left alone the first time. It called the run "Rolled back" without doing anything
+  before. The upgrade corrects the status of such runs
+- The restore of an external tool also moves the domain by which Moodle finds the tool. The upgrade corrects tools that were
+  restored earlier
+- Snapshots work on sites where the activity *External tool* was uninstalled
+- The hash of all plugins and the revision of each theme are never restored, like the other values that Moodle calculates
+- Notes and descriptions with a less-than sign are stored in full
+- The command line tool can handle more than 20,000 settings
+
 ## 0.1.4 (alpha)
 
 - The plugin has its own icon
