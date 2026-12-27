@@ -21,6 +21,8 @@ it is an export file from an earlier version: move it to a safe place or delete 
 - The hash of all plugins and the revision of each theme are never restored, like the other values that Moodle calculates
 - Notes and descriptions with a less-than sign are stored in full
 - The command line tool can handle more than 20,000 settings
+- On Moodle 4.5 the states *Will change*, *Matches* and *Never touched* in a plan have white text. It was black on a dark colour.
+  The boxes for map and mode stand below their labels
 
 ## 0.1.4 (alpha)
 

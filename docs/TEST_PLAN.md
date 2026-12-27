@@ -57,6 +57,8 @@ There are no automatic tests for the pages and the command line. The cases below
 - [ ] TP-08 Import it with a wrong passphrase: refused. With the right one: a new snapshot with the same number of settings.
 - [ ] TP-09 `php cli/keeper.php plan` prints the plan, "Nothing was changed", and ends with exit code 0.
 - [ ] TP-10 As a manager without extra rights, open the address of Config Keeper. Refused.
+- [ ] TP-11 Open a plan on Moodle 4.5 at 390 and 1366 pixels. The boxes for map and mode stand below their labels,
+  and *Never touched* is white on black.
 
 ## Restore and rollback
 
