@@ -229,7 +229,8 @@ final class snapshot_manager_test extends \advanced_testcase {
         set_config('dbuser', 'moodle_staging', 'enrol_database');
         $manager = new snapshot_manager();
         $snap = $manager->capture('Old');
-        $DB->set_field('tool_configkeeper_item', 'environmental', 0, ['snapid' => $snap->id, 'itemkey' => 'cfg:enrol_database/dbuser']);
+        $user = ['snapid' => $snap->id, 'itemkey' => 'cfg:enrol_database/dbuser'];
+        $DB->set_field('tool_configkeeper_item', 'environmental', 0, $user);
         $items = array_column($manager->items((int)$snap->id), 'environmental', 'itemkey');
         $this->assertEquals(1, $items['cfg:enrol_database/dbuser']);
         $this->assertEquals(0, $items['cfg:enrol_database/remoteuserfield']);
