@@ -85,11 +85,12 @@ final class display {
      */
     public static function status(string $status): string {
         $colours = [
-            planner::CHANGE => 'bg-primary', planner::SAME => 'bg-success', planner::LOCKED => 'bg-warning text-dark',
+            planner::CHANGE => 'bg-primary text-white', planner::SAME => 'bg-success text-white',
+            planner::LOCKED => 'bg-warning text-dark',
             planner::GONE => 'bg-warning text-dark', planner::NOSECRET => 'bg-warning text-dark',
             planner::SKIPPED => 'bg-secondary text-dark', planner::OUTOFSCOPE => 'bg-secondary text-dark',
             planner::EXCLUDED => 'bg-secondary text-dark',
-            planner::DENIED => 'bg-dark',
+            planner::DENIED => 'bg-dark text-white',
         ];
         return \html_writer::span(
             get_string('status_' . $status, 'tool_configkeeper'),

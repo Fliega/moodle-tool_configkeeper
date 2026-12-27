@@ -45,6 +45,7 @@ S = {
 'error_nosuchtool': 'There is no external tool called {$a} on this system.',
 'error_notafile': 'This is not a Config Keeper export file.',
 'error_notstored': 'The value was written but reading it back gave something else',
+'error_notwritten': 'The file could not be written. Check the folder and its permissions.',
 'error_protected': 'The setting is protected on this system, so it was left alone',
 'error_unknownadapter': 'No handler for the setting {$a}.',
 'error_unknownfield': 'Unknown field {$a}.',

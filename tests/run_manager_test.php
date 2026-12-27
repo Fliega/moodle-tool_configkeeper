@@ -115,6 +115,39 @@ final class run_manager_test extends \advanced_testcase {
         $this->assertSame('partial', $result->status);
     }
 
+    public function test_second_rollback_tries_again_what_was_left_alone(): void {
+        $this->resetAfterTest();
+        $snapid = $this->snapshot_then_overwrite();
+        $runner = new run_manager();
+        $run = $runner->apply($snapid, 0, policy::MODE_DETECTED, false, null, 2, false);
+        $restored = get_config('auth_testplugin', 'serverurl');
+        set_config('serverurl', 'https://someone.else.example.com', 'auth_testplugin');
+        $runner->rollback($run->id, 2, false);
+
+        $result = $runner->rollback($run->id, 2, false);
+        $this->assertSame('partial', $result->status);
+        $this->assertSame(1, $result->conflicts);
+        $this->assertSame('https://someone.else.example.com', get_config('auth_testplugin', 'serverurl'));
+
+        set_config('serverurl', $restored, 'auth_testplugin');
+        $result = $runner->rollback($run->id, 2, false);
+        $this->assertSame('rolledback', $result->status);
+        $this->assertSame('https://sso.staging.example.com', get_config('auth_testplugin', 'serverurl'));
+    }
+
+    public function test_a_map_that_is_gone_is_an_error(): void {
+        $this->resetAfterTest();
+        $snapid = $this->snapshot_then_overwrite();
+        $this->expectException(\dml_missing_record_exception::class);
+        (new run_manager())->apply($snapid, 4711, policy::MODE_DETECTED, false, null, 2, false);
+    }
+
+    public function test_a_snapshot_that_is_gone_is_an_error(): void {
+        $this->resetAfterTest();
+        $this->expectException(\dml_missing_record_exception::class);
+        (new run_manager())->plan(4711, 0, policy::MODE_DETECTED);
+    }
+
     public function test_a_run_cannot_be_rolled_back_twice(): void {
         $this->resetAfterTest();
         $snapid = $this->snapshot_then_overwrite();

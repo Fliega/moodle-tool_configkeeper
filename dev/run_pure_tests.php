@@ -11,6 +11,9 @@ if (PHP_SAPI !== 'cli') {
 define('MOODLE_INTERNAL', true);
 error_reporting(E_ALL);
 set_error_handler(function ($no, $str, $file, $line) {
+    if (!(error_reporting() & $no)) {
+        return true;
+    }
     throw new ErrorException($str, 0, $no, $file, $line);
 });
 
@@ -26,8 +29,14 @@ class AssertionFailed extends Exception {
 }
 
 abstract class basic_testcase {
-    protected ?string $expected = null;
+    public ?string $expected = null;
     public static function setUpBeforeClass(): void {
+    }
+    public function expectException(string $class): void {
+        $this->expected = $class;
+    }
+    public function expectExceptionMessage(string $message): void {
+        $this->expected ??= Exception::class;
     }
     protected function fail(string $m = ''): void {
         throw new AssertionFailed($m ?: 'failed');
@@ -112,12 +121,26 @@ foreach (glob(dirname(__DIR__) . '/tests/*_test.php') as $file) {
         if (strpos($method, 'test_') !== 0) {
             continue;
         }
-        try {
-            (new $class())->$method();
-            $pass++;
-        } catch (Throwable $e) {
-            $fail++;
-            echo "FAIL  {$cn[1]}::$method\n      " . get_class($e) . ': ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ")\n";
+        $sets = [[]];
+        if (preg_match('/@dataProvider (\w+)/', (string) (new ReflectionMethod($class, $method))->getDocComment(), $provider)) {
+            $sets = $class::{$provider[1]}();
+        }
+        foreach ($sets as $set) {
+            $test = new $class();
+            try {
+                $test->$method(...array_values($set));
+                if ($test->expected !== null) {
+                    throw new AssertionFailed('expected ' . $test->expected);
+                }
+                $pass++;
+            } catch (Throwable $e) {
+                if ($test->expected !== null && $e instanceof $test->expected) {
+                    $pass++;
+                    continue;
+                }
+                $fail++;
+                echo "FAIL  {$cn[1]}::$method\n      " . get_class($e) . ': ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ")\n";
+            }
         }
     }
 }

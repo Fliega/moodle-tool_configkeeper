@@ -64,6 +64,12 @@ class run_manager {
      * @return array plan rows, see planner::plan()
      */
     public function plan(int $snapid, int $mapid, string $mode, bool $reverse = false): array {
+        global $DB;
+        // Without the map, values of the other system would be written as they are.
+        $DB->get_record('tool_configkeeper_snap', ['id' => $snapid], 'id', MUST_EXIST);
+        if ($mapid) {
+            $DB->get_record('tool_configkeeper_map', ['id' => $mapid], 'id', MUST_EXIST);
+        }
         $items = (new snapshot_manager($this->target, $this->policy()))->items($snapid);
         $rules = $mapid ? (new map_repository())->rules($mapid) : [];
         return planner::plan($items, $this->target, $rules, $this->policy(), $mode, $reverse);
@@ -153,7 +159,9 @@ class run_manager {
         if ($run->status === 'rolledback') {
             throw new \moodle_exception('error_alreadyrolledback', 'tool_configkeeper');
         }
-        $changes = $DB->get_records('tool_configkeeper_change', ['runid' => $runid, 'status' => 'applied'], 'id DESC');
+        // What was left alone the first time is tried again.
+        $select = "runid = ? AND status IN ('applied', 'conflict')";
+        $changes = $DB->get_records_select('tool_configkeeper_change', $select, [$runid], 'id DESC');
         $conflicts = 0;
         $restored = 0;
         foreach ($changes as $change) {
@@ -171,6 +179,7 @@ class run_manager {
                 try {
                     $this->target->set($change->itemkey, $old);
                     $change->status = 'rolledback';
+                    $change->message = '';
                     $restored++;
                     $this->log_change($change->itemkey, $expected, $old, (bool) $change->issecret);
                 } catch (\Throwable $e) {

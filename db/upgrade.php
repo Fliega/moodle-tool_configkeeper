@@ -44,6 +44,38 @@ function tool_configkeeper_rename_reserved_columns(): void {
 }
 
 /**
+ * Corrects what earlier restores and rollbacks left behind.
+ */
+function tool_configkeeper_correct_history(): void {
+    global $CFG, $DB;
+    // The second attempt to roll back called a run "rolled back" although settings had been left alone.
+    $sql = "UPDATE {tool_configkeeper_run}
+               SET status = 'partial'
+             WHERE status = 'rolledback'
+                   AND id IN (SELECT runid FROM {tool_configkeeper_change} WHERE status = 'conflict')";
+    $DB->execute($sql);
+
+    // External tools got a new address, but kept the domain of the old one, by which Moodle finds them.
+    if (!$DB->get_manager()->table_exists('lti_types') || !is_readable($CFG->dirroot . '/mod/lti/locallib.php')) {
+        return;
+    }
+    require_once($CFG->dirroot . '/mod/lti/locallib.php');
+    foreach ($DB->get_records('lti_types', null, 'id', 'id, name, baseurl, tooldomain') as $type) {
+        $domain = (string) lti_get_domain_from_url($type->baseurl);
+        $params = ['itemkey' => "lti:{$type->name}/baseurl", 'issecret' => 0];
+        if ($domain === '' || $type->tooldomain === $domain) {
+            continue;
+        }
+        foreach ($DB->get_records('tool_configkeeper_change', $params, 'id', 'id, oldvalue') as $change) {
+            if ((string) lti_get_domain_from_url($change->oldvalue) === $type->tooldomain) {
+                $DB->set_field('lti_types', 'tooldomain', $domain, ['id' => $type->id]);
+                break;
+            }
+        }
+    }
+}
+
+/**
  * Upgrades the plugin.
  *
  * @param int $oldversion the version that is installed
@@ -64,6 +96,12 @@ function xmldb_tool_configkeeper_upgrade($oldversion) {
         tool_configkeeper_rename_reserved_columns();
 
         upgrade_plugin_savepoint(true, 2026122400, 'tool', 'configkeeper');
+    }
+
+    if ($oldversion < 2026122601) {
+        tool_configkeeper_correct_history();
+
+        upgrade_plugin_savepoint(true, 2026122601, 'tool', 'configkeeper');
     }
 
     return true;

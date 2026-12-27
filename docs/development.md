@@ -50,21 +50,17 @@ phpunit. phpmd runs as an advisory check. `dev` is excluded from the code checks
 
 ## Unverified parts
 
-The following parts have not been verified on a real installation and should be checked first.
+The following parts have not been verified completely. Everything else is in the [test plan](TEST_PLAN.md), which was
+carried out on Moodle 5.3 with PostgreSQL.
 
 1. **OAuth 2 and LTI adapters** write straight to `oauth2_issuer`, `oauth2_endpoint`, `lti_types` and
-   `lti_types_config`. The database test inserts its own records into these tables. The adapters have not been verified
-   with real services and tools.
-2. **Locked settings** are detected through `$CFG->config_php_settings` (site settings) and
-   `$CFG->forced_plugin_settings` (plugins). It has not been verified that the first is always populated as the code
-   assumes.
-3. **`set_config` and caches.** Writing through `set_config` skips admin setting callbacks. A cache purge covers most of
+   `lti_types_config`. This was checked with services and tools that Moodle itself had created, but not with the login of a
+   real provider or the launch of a real tool.
+2. **`set_config` and caches.** Writing through `set_config` skips admin setting callbacks. A cache purge covers most of
    it. A plugin with an important callback may need a manual save.
-4. **Encryption.** Secrets in the database use `\core\encryption`. It must have a working key on every system that opens
+3. **Encryption.** Secrets in the database use `\core\encryption`. It must have a working key on every system that opens
    them.
-5. **The 5.1 directory layout.** The CLI script finds `config.php` four levels up. In 5.1 and later, with the `public/`
-   directory, this has not been verified.
-6. **Admin menu.** The pages are registered under *Server*. Check the breadcrumb in each Moodle version.
+4. **The pages in Moodle 4.5.** Only the unit tests and the command line were tried there.
 
 Reports from real installations, positive or negative, are welcome.
 

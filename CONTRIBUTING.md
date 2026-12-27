@@ -30,6 +30,9 @@ From the Moodle root, after setting up
 vendor/bin/phpunit --testsuite tool_configkeeper_testsuite
 ```
 
+The [test plan](docs/TEST_PLAN.md) has the cases for a check by hand, a script that creates the test data, and the real test.
+Add a case for every new function and every corrected fault.
+
 ## License
 
 Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

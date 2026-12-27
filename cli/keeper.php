@@ -27,6 +27,9 @@
 
 define('CLI_SCRIPT', true);
 
+// Moodle changes to the folder of this script, so remember where the command was given.
+define('TOOL_CONFIGKEEPER_STARTDIR', getcwd());
+
 require(__DIR__ . '/../../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
 
@@ -35,6 +38,7 @@ use tool_configkeeper\local\planner;
 use tool_configkeeper\local\policy;
 use tool_configkeeper\local\run_manager;
 use tool_configkeeper\local\settings_reader;
+use tool_configkeeper\local\snapshot_file;
 use tool_configkeeper\local\snapshot_manager;
 
 $commands = ['capture', 'list', 'export', 'import', 'plan', 'apply', 'rollback', 'runs'];
@@ -55,6 +59,9 @@ if ($options['help'] || $unrecognised) {
     exit($unrecognised ? 1 : 0);
 }
 
+// Thousands of settings do not fit into the memory that PHP often allows by default.
+raise_memory_limit(MEMORY_HUGE);
+
 // The admin pages, which tell what kind of setting something is, are only complete for an administrator.
 \core\session\manager::set_user(get_admin());
 
@@ -66,6 +73,10 @@ if ($options['passphrase-env'] !== '') {
     }
 }
 $manager = new snapshot_manager();
+// A relative path belongs to the folder where the command was given, not to this one, which the web server may serve.
+if ($options['file'] !== '') {
+    $options['file'] = snapshot_file::absolute_path($options['file'], TOOL_CONFIGKEEPER_STARTDIR);
+}
 
 /**
  * Finds a snapshot id from an id, or the word latest.
@@ -163,8 +174,7 @@ try {
                 $passphrase,
                 tool_configkeeper_map_id($options['map'])
             );
-            file_put_contents($options['file'], $json);
-            @chmod($options['file'], 0600);
+            snapshot_file::write($options['file'], $json);
             echo 'Wrote ' . $options['file'] . ($passphrase === null ? ' (secrets were left out)' : ' (secrets are locked)') . "\n";
             break;
 
@@ -217,5 +227,7 @@ try {
     }
 } catch (file_exception $e) {
     cli_error(get_string($e->getMessage(), 'tool_configkeeper'));
+} catch (dml_missing_record_exception $e) {
+    cli_error($e->getMessage());
 }
 exit(0);

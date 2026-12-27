@@ -34,7 +34,8 @@ final class policy_test extends \basic_testcase {
             ['cfg:core/version', 'cfg:mod_forum/version', 'cfg:core/release', 'cfg:core/siteidentifier',
                 'cfg:core/themerev', 'cfg:tool_x/lastrun_time', 'cfg:core/siteadmins', 'cfg:core/siteguest',
                 'cfg:core/guestroleid', 'cfg:core/notloggedinroleid', 'cfg:core/defaultuserroleid',
-                'cfg:core/defaultfrontpageroleid', 'cfg:core/preventexecpath'] as $key
+                'cfg:core/defaultfrontpageroleid', 'cfg:core/preventexecpath',
+                'cfg:core/allcomponenthash', 'cfg:theme_boost/themerev'] as $key
         ) {
             $this->assertSame('denied', $policy->denial($key), $key);
         }
