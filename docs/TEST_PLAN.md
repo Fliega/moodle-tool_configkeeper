@@ -43,7 +43,10 @@ php tests/real/seed.php --live               # the same settings, now with the v
 | Without Moodle | `php dev/run_pure_tests.php` in the folder of the plugin | 0 failed; files that need a database are skipped |
 | Code | `moodle-plugin-ci phpcs --max-warnings 0`, also `phplint`, `phpmd`, `phpdoc`, `validate`, `savepoints`, `mustache`, `grunt` | no error, no warning |
 
-There are no automatic tests for the pages and the command line. The cases below are the only check for them.
+| Pages and command line | `vendor/bin/behat --tags=@tool_configkeeper`, or one file of `tests/behat` | all scenarios passed |
+
+`restore.feature` covers TP-02 to TP-05, TP-22 and TP-24 in part. `maps_and_files.feature` covers TP-08, TP-09, TP-10, TP-31, TP-34,
+TP-53, TP-55 and TP-60.
 
 ## Short round
 
@@ -81,6 +84,7 @@ There are no automatic tests for the pages and the command line. The cases below
 
 ## Maps
 
+- [ ] TP-37 *Delete this map*, then *Cancel*: the map is still there. Then *Continue*: it is gone. (Auto: `maps_and_files.feature`)
 - [ ] TP-30 A map with the name `A & <b>B</b>` and the description `p<0.05`. The description is kept in full. (Auto:
   `text_form_test`)
 - [ ] TP-31 Rule *Replace by pattern* with `([`. Refused, with an example of a right one.
@@ -99,6 +103,13 @@ There are no automatic tests for the pages and the command line. The cases below
   has the new domain. An activity that has only the address of the tool finds it. (Auto: `adapters_test`)
 - [ ] TP-42 Give two tools the same name and save a snapshot on the command line. Both are left out with a warning.
 - [ ] TP-43 Uninstall the activity *External tool*. Snapshots and plans still work. (Auto: `adapters_test`)
+
+- [ ] TP-44 A login through an OAuth 2 service with a test provider that checks client id and secret. Save a snapshot, change the
+  service to a second provider, log in there. Restore: the login goes to the first provider again. Roll back: to the second.
+- [ ] TP-45 The same with an external tool (LTI 1.1) that checks the signature. The plan lists address, `resourcekey` and
+  `password`. The activity must not have an own key, as this one comes before the key of the tool.
+- [ ] TP-46 Fill in host, name, user and password in *External database* (enrolment), save a snapshot, change all four, plan with
+  *Environment specific settings only*. All four will change. (Auto: `detector_test`)
 
 ## Command line
 
@@ -120,6 +131,9 @@ There are no automatic tests for the pages and the command line. The cases below
 - [ ] TP-63 The session ends while a plan is open. *Apply* leads to the login page, nothing is written.
 - [ ] TP-64 Export the personal data of the person who saved snapshots, then erase it. The snapshots stay without the person.
   (Auto: `privacy_provider_test`)
+
+- [ ] TP-65 Set `max_input_vars` to 20 for PHP and apply a plan with 30 changes. All 30 are written.
+- [ ] TP-66 Set `memory_limit` to 128M. Save a snapshot and open a plan with everything on a site with many plugins. No error page.
 
 ## Real test
 

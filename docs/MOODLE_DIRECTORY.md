@@ -6,7 +6,7 @@ Config Keeper: settings backup and restore for migrations
 
 ## Short summary
 
-Back up Moodle site and plugin settings before an upgrade, migration or staging copy, then restore URLs, OAuth 2 services, LTI tools and mail settings from a checked plan with rollback. Moodle 4.5 to 5.3, alpha.
+Back up Moodle site and plugin settings before an upgrade, migration or staging copy, then restore URLs, OAuth 2 services, LTI tools and mail settings from a checked plan with rollback. Moodle 4.5 to 5.3.
 
 ## Description
 
@@ -51,10 +51,9 @@ The plugin stores the user id of the person who saved a snapshot or applied a re
 
 ### Before you rely on it
 
-This is an alpha release. Make a full backup and practise on a copy of your site.
+Make a full backup and practise on a copy of your site.
 
-- The web pages and the command line tool have no automated tests yet.
-- Restoring OAuth 2 services and external tools has not been verified with real services.
+- OAuth 2 services and external tools were tried with a test provider and an LTI 1.1 test tool, not with commercial services or LTI 1.3.
 - Environment settings and secrets are recognised by name and value. This can be wrong, so read the plan.
 - Files such as logos, web service tokens and settings that plugins keep in their own tables are not covered.
 - Two services or tools with the same name are skipped, with a warning.

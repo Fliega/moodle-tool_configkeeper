@@ -43,6 +43,17 @@ $deletemap = optional_param('deletemap', 0, PARAM_INT);
 $deleterule = optional_param('deleterule', 0, PARAM_INT);
 if ($canedit && ($deletemap || $deleterule)) {
     require_sesskey();
+    if ($deletemap && !optional_param('confirm', 0, PARAM_BOOL)) {
+        $map = $DB->get_record('tool_configkeeper_map', ['id' => $deletemap], '*', MUST_EXIST);
+        echo $OUTPUT->header();
+        echo $OUTPUT->confirm(
+            get_string('confirmdeletemap', 'tool_configkeeper', s($map->name)),
+            new moodle_url($listurl, ['deletemap' => $deletemap, 'confirm' => 1, 'sesskey' => sesskey()]),
+            new moodle_url($listurl, ['id' => $deletemap])
+        );
+        echo $OUTPUT->footer();
+        exit;
+    }
     if ($deletemap) {
         $repo->delete_map($deletemap);
         redirect($listurl, get_string('deleted'), null, \core\output\notification::NOTIFY_SUCCESS);

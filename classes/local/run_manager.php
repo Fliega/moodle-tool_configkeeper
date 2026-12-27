@@ -41,6 +41,8 @@ class run_manager {
      * @param policy|null $policy the policy, the configured one when null
      */
     public function __construct(?live_target $target = null, ?policy $policy = null) {
+        // The settings of all plugins together can need more than the usual limit of a web page.
+        raise_memory_limit(MEMORY_HUGE);
         $this->target = $target ?? new live_target();
         $this->policy = $policy;
     }

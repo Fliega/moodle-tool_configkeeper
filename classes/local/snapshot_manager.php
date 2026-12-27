@@ -37,6 +37,8 @@ class snapshot_manager {
      * @param policy|null $policy the policy, the configured one when null
      */
     public function __construct(?live_target $target = null, ?policy $policy = null) {
+        // The settings of all plugins together can need more than the usual limit of a web page.
+        raise_memory_limit(MEMORY_HUGE);
         $this->target = $target ?? new live_target();
         $this->policy = $policy;
     }
@@ -139,10 +141,12 @@ class snapshot_manager {
         foreach ($items as $item) {
             if ($item->issecret) {
                 $item->value = vault::open($item->value);
-            } else if ($this->policy()->classify($item->itemkey, (string) $item->value)[0]) {
-                $item->issecret = 1;
-                $item->environmental = 1;
+                continue;
             }
+            // A snapshot of an earlier version may not know yet what is recognised now.
+            [$secret, $environmental] = $this->policy()->classify($item->itemkey, (string) $item->value);
+            $item->issecret = $secret ? 1 : 0;
+            $item->environmental = $environmental || $item->environmental ? 1 : 0;
         }
         return $items;
     }

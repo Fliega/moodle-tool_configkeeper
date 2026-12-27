@@ -111,7 +111,7 @@ if ($changes) {
     foreach ($changes as $row) {
         $table->data[] = [
             html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'ids[]', 'value' => $row['id'],
-                'checked' => 'checked']),
+                'checked' => 'checked', 'aria-label' => $row['key']]),
             display::key($row['key']), display::value($row['current'], $row['issecret']),
             display::value($row['target'], $row['issecret']),
         ];

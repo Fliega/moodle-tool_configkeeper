@@ -218,4 +218,21 @@ final class snapshot_manager_test extends \advanced_testcase {
         $this->assertGreaterThan(100, $snap->itemcount);
         $this->assertStringContainsString('name too long', implode(' ', $snap->warnings));
     }
+
+    /**
+     * A snapshot saved before a setting was recognised is restored together with its other half.
+     */
+    public function test_old_snapshots_know_what_belongs_to_a_secret(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('dbuser', 'moodle_staging', 'enrol_database');
+        $manager = new snapshot_manager();
+        $snap = $manager->capture('Old');
+        $DB->set_field('tool_configkeeper_item', 'environmental', 0, ['snapid' => $snap->id, 'itemkey' => 'cfg:enrol_database/dbuser']);
+        $items = array_column($manager->items((int)$snap->id), 'environmental', 'itemkey');
+        $this->assertEquals(1, $items['cfg:enrol_database/dbuser']);
+        $this->assertEquals(0, $items['cfg:enrol_database/remoteuserfield']);
+        $this->assertEquals(1, $items['cfg:auth_db/name']);
+    }
 }

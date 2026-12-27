@@ -72,4 +72,20 @@ final class detector_test extends \basic_testcase {
         $this->assertSame([false, true], detector::classify('anything', 'https://a.example.com'));
         $this->assertSame([false, false], detector::classify('sitename', 'My school'));
     }
+
+    public function test_what_belongs_to_a_secret_is_environmental_too(): void {
+        foreach (
+            ['cfg:resourcekey', 'cfg:publickey', 'recaptchapublickey', 'kid', 'lti_13_kid', 'user', 'username', 'dbuser', 'dbname',
+                'dbport', 'bind_dn', 'server_username', 'kafka_sasl_username', 's3key', 'access_key_id'] as $name
+        ) {
+            $this->assertSame([false, true], detector::classify($name, 'x'), $name);
+        }
+        foreach (['fielduser', 'remoteuserfield', 'localuserfield', 'iosappid', 'removeuser', 'showuser', 'kidsmode'] as $name) {
+            $this->assertSame([false, false], detector::classify($name, 'x'), $name);
+        }
+    }
+
+    public function test_the_address_of_a_token_service_is_not_a_secret(): void {
+        $this->assertSame([false, true], detector::classify('endpoint:token_endpoint', 'https://login.example.com/token'));
+    }
 }

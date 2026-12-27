@@ -1,0 +1,51 @@
+{
+    "format": 1,
+    "meta": {
+        "name": "Old site",
+        "environment": "live",
+        "wwwroot": "https://old.example.com",
+        "release": "4.5.2",
+        "created": "2026-12-01T08:00:00+00:00",
+        "generator": "tool_configkeeper",
+        "note": "",
+        "map": "Old to new"
+    },
+    "items": [
+        {
+            "key": "cfg:core/noreplyaddress",
+            "sensitive": false,
+            "environmental": true,
+            "value": "noreply@old.example.com"
+        },
+        {
+            "key": "cfg:core/smtphosts",
+            "sensitive": false,
+            "environmental": true,
+            "value": "mail.old.example.com"
+        },
+        {
+            "key": "cfg:core/smtppass",
+            "sensitive": true,
+            "environmental": true
+        }
+    ],
+    "rules": [
+        {
+            "type": "replace",
+            "keypattern": "*",
+            "find": "old.example.com",
+            "sensitive": false,
+            "enabled": true,
+            "replace": "new.example.com"
+        }
+    ],
+    "secrets": {
+        "cipher": "aes-256-gcm",
+        "kdf": "pbkdf2-sha256",
+        "iter": 210000,
+        "salt": "058ma7w39w/x/j5SOKV1uA==",
+        "iv": "zZYlvmN71R1qdcru",
+        "tag": "XKaUHiCEffGUh8HSQRBUxg==",
+        "data": "lBpLL/lE7FvkwjB8B3x+pq5qNLyGM9TpYSMPHmkmXx+qtIheXBFLoGkpEOn0YXY="
+    }
+}

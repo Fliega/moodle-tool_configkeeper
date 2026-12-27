@@ -46,7 +46,7 @@ final class display {
             $link = \html_writer::link(
                 new \moodle_url('/admin/tool/configkeeper/' . $file),
                 get_string($string, 'tool_configkeeper'),
-                ['class' => 'nav-link' . ($id === $active ? ' active' : '')]
+                ['class' => 'nav-link' . ($id === $active ? ' active' : '')] + ($id === $active ? ['aria-current' => 'page'] : [])
             );
             $out .= \html_writer::tag('li', $link, ['class' => 'nav-item']);
         }

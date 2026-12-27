@@ -82,7 +82,7 @@ echo html_writer::tag('form', html_writer::empty_tag('input', ['type' => 'hidden
     . html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'show', 'value' => $show])
     . html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'value' => $search,
         'class' => 'form-control d-inline w-auto',
-        'placeholder' => get_string('search')]) . ' ' . html_writer::tag(
+        'placeholder' => get_string('search'), 'aria-label' => get_string('search')]) . ' ' . html_writer::tag(
             'button',
             get_string('search'),
             ['class' => 'btn btn-secondary']
@@ -113,7 +113,7 @@ if ($shown >= 1500) {
 }
 
 if (has_capability('tool/configkeeper:capture', $context)) {
-    echo $OUTPUT->heading(get_string('exporttitle', 'tool_configkeeper'), 4);
+    echo $OUTPUT->heading(get_string('exporttitle', 'tool_configkeeper'), 3);
     echo html_writer::tag('p', get_string('exporthelp', 'tool_configkeeper'), ['class' => 'text-muted']);
     $exportform->display();
 }

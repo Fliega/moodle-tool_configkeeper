@@ -34,11 +34,15 @@ final class detector {
 
     /** @var string Name fragments that say a "secret-looking" name is really a policy or a number. */
     private const NOT_SECRET = '~(policy|length|reuse|lockout|expir|lifetime|duration|timeout|limit|digits|'
-        . 'upper|lower|nonalphanum|forgot|reset|change|required|enable|disable|show|display)~i';
+        . 'upper|lower|nonalphanum|forgot|reset|change|required|enable|disable|show|display|endpoint)~i';
 
     /** @var string Name fragments that point at something tied to one environment. */
     private const NAME = '~(url|uri|endpoint|host|server|domain|baseurl|webhook|smtp|ldap|proxy|callback|redirect|'
         . 'clientid|client_id|tenant|bucket|region|sitekey|accountid|cdn|noreply|sender|replyto|mailbox|address)~i';
+
+    /** @var string Names of what belongs to a secret: restored alone, a password or private key would not fit its other half. */
+    private const COUNTERPART = '~(public_?key|consumer_?key|resourcekey|s3key|key_?id|(^|_)kid$|(?<!ios)app_?id$|bind_?dn$|'
+        . 'db_?name$|db_?port$|(^|_|db|sql|house|scale|api|smtp|proxy|bind|auth)user(name)?$)~i';
 
     /** @var string File extensions that make a dotted value a file name and not a host. */
     private const FILEEXT = '~\.(php|html?|js|css|png|jpe?g|gif|svg|xml|json|txt|csv|zip|pdf|mp[34]|webp|ico|woff2?)$~i';
@@ -95,6 +99,7 @@ final class detector {
         $sensitive = self::is_secret_name($field);
         $environmental = $sensitive
             || preg_match(self::NAME, $field) === 1
+            || preg_match(self::COUNTERPART, $field) === 1
             || self::value_looks_environmental($value, $hosts);
         return [$sensitive, $environmental];
     }

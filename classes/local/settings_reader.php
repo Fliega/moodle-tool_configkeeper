@@ -30,6 +30,7 @@ final class settings_reader {
      * @return policy
      */
     public static function policy(): policy {
+        raise_memory_limit(MEMORY_HUGE);
         return new policy(
             keys::patterns_from_text((string) get_config('tool_configkeeper', 'includepatterns')),
             keys::patterns_from_text((string) get_config('tool_configkeeper', 'excludepatterns')),

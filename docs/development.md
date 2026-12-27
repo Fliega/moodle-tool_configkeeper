@@ -54,13 +54,12 @@ The following parts have not been verified completely. Everything else is in the
 carried out on Moodle 5.3 with PostgreSQL.
 
 1. **OAuth 2 and LTI adapters** write straight to `oauth2_issuer`, `oauth2_endpoint`, `lti_types` and
-   `lti_types_config`. This was checked with services and tools that Moodle itself had created, but not with the login of a
-   real provider or the launch of a real tool.
+   `lti_types_config`. The login through a test provider and the signed launch of an LTI 1.1 test tool work after a restore
+   and after its rollback. Commercial providers and LTI 1.3 were not tried.
 2. **`set_config` and caches.** Writing through `set_config` skips admin setting callbacks. A cache purge covers most of
    it. A plugin with an important callback may need a manual save.
 3. **Encryption.** Secrets in the database use `\core\encryption`. It must have a working key on every system that opens
    them.
-4. **The pages in Moodle 4.5.** Only the unit tests and the command line were tried there.
 
 Reports from real installations, positive or negative, are welcome.
 
