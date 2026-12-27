@@ -49,6 +49,7 @@ $string['configkeeper:apply'] = 'Write settings back and roll a restore back';
 $string['configkeeper:capture'] = 'Save snapshots, import and export files and edit maps';
 $string['configkeeper:view'] = 'See snapshots, plans and history';
 $string['confirmdelete'] = 'Delete this snapshot? Runs that used it keep their history.';
+$string['confirmdeletemap'] = 'Delete the map "{$a}" with all its rules? Runs that used it keep their history.';
 $string['created'] = 'Created';
 $string['currentvalue'] = 'Now';
 $string['dashboardintro'] = 'Save what this system looks like, move or upgrade, then put the environment specific settings back. Only the settings that were saved are touched, so everything new that an upgrade brought stays as it is.';

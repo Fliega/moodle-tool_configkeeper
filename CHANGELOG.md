@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.0 (2026-12-27)
+
+First stable version.
+
+- A restore of *environment specific settings only* now includes what belongs to a secret: the key of an external tool, the user name
+  and name of an external database, the account for LDAP, the public half of a pair of keys. Before, a restore wrote the password of this
+  system but left the user name of the other one, so that the login or the tool did not work. This also applies to snapshots that you
+  have already saved or exported
+- Snapshots, plans and restores in the browser and by the nightly task raise the memory limit of PHP, as the command line tool did.
+  On sites with many plugins they could end with an error at the usual limit of 128 MB
+- *Delete this map* asks before it deletes
+- The address of the token service of an OAuth 2 service is shown in plans. It was hidden like a secret
+- Screen readers name the boxes of a plan and the search field of a snapshot
+- Tried with a login through an OAuth 2 service and with the launch of an external tool, before and after a restore and after its rollback
+- Automatic tests for the pages and the command line tool
+
 ## 0.1.5 (alpha) (2026-12-26)
 
 Please check the folder `admin/tool/configkeeper/cli` on your server after the update. If it contains anything but `keeper.php`,

@@ -23,8 +23,8 @@ A restore starts with a plan that lists every setting with its current and its n
 plan is applied. Only settings contained in the snapshot are considered, so settings added by an upgrade stay as they
 are. By default, only settings recognised as environment specific are restored.
 
-> **Status:** This is an alpha release. Create a full backup and test it on a copy of the site before using it in
-> production. The parts that have not been verified are listed under [Known limitations](#known-limitations).
+> **Important:** Create a full backup and try the restore on a copy of the site before you use it in production. What a
+> restore does not cover is listed under [Known limitations](#known-limitations).
 
 ## Features
 
@@ -90,23 +90,25 @@ The images are mockups based on the page layout. They are not captures of a runn
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 0.1.5 (alpha) |
+| Release | 1.0.0 |
 | Dependencies | PHP extension `openssl`. No other plugins. |
 
 ## Quality
 
-Version 0.1.5, 26 December 2026:
+Version 1.0.0, 27 December 2026:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 119 tests with 347 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL and MariaDB) |
+| Unit tests | 122 tests with 373 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL and MariaDB) |
+| Browser tests | 10 scenarios with 162 steps in Chrome on Moodle 5.3 and 4.5, with accessibility checks and the command line tool |
 | Load | Snapshot, plan, export and import with 6,300 and 23,300 settings; restore of 2,027 settings at once |
+| Services | Login through an OAuth 2 test provider and launch of an LTI 1.1 test tool, after a restore and after its rollback |
 | Move | Site moved to another address with a map, and moved back with a rollback |
 | Rights | Pages and requests as visitor, student, teacher, manager and administrator |
 | Update | Snapshots, runs and export files of the last version still work after the update |
 
-There are no automatic browser tests. Not tested: login with a real OAuth 2 provider, launch of a real external tool, and
-other browsers than Chrome. These figures do not replace a trial on your own site. The
+The load figures are from version 0.1.5. Not tested: commercial login services and tools, LTI 1.3, and other browsers than
+Chrome. These figures do not replace a trial on your own site. The
 [test plan](docs/TEST_PLAN.md) has all cases, the test data and the measured times.
 
 ## Installation
@@ -196,16 +198,14 @@ The pages also require `moodle/site:config`.
 
 ## Known limitations
 
-- The web pages and the command line tool are not covered by automated tests, only by the [test plan](docs/TEST_PLAN.md).
-- The adapters for OAuth 2 services and external tools write directly to core tables. They have not been tried with the
-  login of a real provider or a real tool. [Development](docs/development.md#unverified-parts) has the complete list.
+- OAuth 2 services and external tools were tried with a test provider and an LTI 1.1 test tool, not with a commercial service
+  and not with LTI 1.3. [Development](docs/development.md#unverified-parts) has the complete list.
 - The detection of environment specific settings and secrets is based on names and values and can be wrong. Check the
   plan before applying it, and add patterns where needed.
 - A complete restore cannot be guaranteed. Settings in `config.php`, files such as logos, and settings that plugins
   keep in their own tables are not covered. See [What is covered](docs/what-is-covered.md#not-covered).
 - Callbacks that run when an administration page is saved are not run by a restore.
 - Services and tools with duplicate names are skipped, and the snapshot shows a warning.
-- For plans with more than about a thousand changes, use the command line tool, because PHP can cut long forms.
 
 ## Support and contributing
 

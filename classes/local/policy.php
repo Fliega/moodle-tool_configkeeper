@@ -33,6 +33,9 @@ final class policy {
     /** @var string Every setting that is not denied. */
     public const MODE_ALL = 'all';
 
+    /** @var string[] Settings that belong to a server, but have a name that says nothing about it. */
+    private const ENVIRONMENTAL = ['cfg:auth_db/name', 'cfg:search_solr/*indexname'];
+
     /**
      * @var string[] Settings that must never be restored. Restoring them would break upgrades or caches, or
      *               hand the system to somebody else: user, role and host ids mean something different elsewhere.
@@ -129,7 +132,7 @@ final class policy {
         if (keys::matches_any($this->secret, $key)) {
             $sensitive = $environmental = true;
         }
-        if (keys::matches_any($this->include, $key)) {
+        if (keys::matches_any([...self::ENVIRONMENTAL, ...$this->include], $key)) {
             $environmental = true;
         }
         return [$sensitive, $environmental];

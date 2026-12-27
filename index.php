@@ -120,10 +120,10 @@ if ($latest && $latest->wwwroot !== '' && rtrim($latest->wwwroot, '/') !== rtrim
 
 if ($cancapture) {
     echo html_writer::start_div('row');
-    echo html_writer::div($OUTPUT->heading(get_string('capturetitle', 'tool_configkeeper'), 4)
+    echo html_writer::div($OUTPUT->heading(get_string('capturetitle', 'tool_configkeeper'), 3)
         . html_writer::tag('p', get_string('capturehelp', 'tool_configkeeper'), ['class' => 'text-muted'])
         . $captureform->render(), 'col-lg-6');
-    echo html_writer::div($OUTPUT->heading(get_string('importtitle', 'tool_configkeeper'), 4)
+    echo html_writer::div($OUTPUT->heading(get_string('importtitle', 'tool_configkeeper'), 3)
         . html_writer::tag('p', get_string('importhelp', 'tool_configkeeper'), ['class' => 'text-muted'])
         . $importform->render(), 'col-lg-6');
     echo html_writer::end_div();

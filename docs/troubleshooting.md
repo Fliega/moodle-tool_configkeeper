@@ -71,11 +71,6 @@ systems.
 
 You used `--id=latest` (or no `--id`) before any snapshot or import. Run `list` to see what exists.
 
-## Very large plans
-
-The web page posts one checkbox per setting. If a plan has more than about a thousand changes, PHP's `max_input_vars`
-can cut the list. Use the command line for those.
-
 ## Getting help
 
 See [SUPPORT.md](../SUPPORT.md). In an issue, include the Moodle version, the steps and the message. Do not paste
