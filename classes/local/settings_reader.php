@@ -20,7 +20,7 @@ namespace tool_configkeeper\local;
  * Reads the plugin's own settings and builds the policy from them.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class settings_reader {

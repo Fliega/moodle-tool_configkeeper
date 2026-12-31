@@ -21,7 +21,7 @@ namespace tool_configkeeper\fixtures;
  *
  * @package    tool_configkeeper
  * @category   test
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class array_target implements \tool_configkeeper\local\target {

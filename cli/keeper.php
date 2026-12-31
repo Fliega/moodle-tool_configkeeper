@@ -21,7 +21,7 @@
  * is exactly the situation right after a database was copied to a system with another address.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

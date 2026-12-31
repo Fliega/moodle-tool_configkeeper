@@ -27,7 +27,7 @@ use core_privacy\local\request\writer;
  * Privacy provider. The plugin only records which administrator saved a snapshot or applied a run.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements

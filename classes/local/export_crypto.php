@@ -23,7 +23,7 @@ namespace tool_configkeeper\local;
  * system. A passphrase is. The key is derived with PBKDF2-SHA256 and the data is sealed with AES-256-GCM.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class export_crypto {

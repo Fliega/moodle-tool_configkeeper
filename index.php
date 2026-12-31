@@ -18,7 +18,7 @@
  * Dashboard: capture, import, and the list of snapshots.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -129,7 +129,7 @@ if ($cancapture) {
     echo html_writer::end_div();
 }
 
-echo $OUTPUT->heading(get_string('snapshots', 'tool_configkeeper'), 3);
+echo $OUTPUT->heading(get_string('snapshots', 'tool_configkeeper'), 3, 'mt-5');
 $snaps = $DB->get_records('tool_configkeeper_snap', null, 'timecreated DESC, id DESC');
 if (!$snaps) {
     echo $OUTPUT->notification(get_string('nosnapshots', 'tool_configkeeper'), \core\output\notification::NOTIFY_INFO);

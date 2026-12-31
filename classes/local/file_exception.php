@@ -22,7 +22,7 @@ namespace tool_configkeeper\local;
  * The message is a language string identifier from tool_configkeeper.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class file_exception extends \RuntimeException {

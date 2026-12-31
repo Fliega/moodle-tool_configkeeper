@@ -182,7 +182,7 @@ def esc(v):
     return "'" + v.replace('\\', '\\\\').replace("'", "\\'") + "'"
 HEADER = open('build_headers.py').read().split('LIC = """')[1].split('"""')[0]
 out = ['<?php', HEADER, '', '/**', ' * Strings for component \'tool_configkeeper\', language \'en\'.', ' *', ' * @package    tool_configkeeper',
-       ' * @copyright  2026 Fliega <https://github.com/Fliega>', ' * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later', ' */', '',
+       ' * @copyright  2026 Fliega <http://fliega.com>', ' * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later', ' */', '',
        "defined('MOODLE_INTERNAL') || die();", '']
 for k in sorted(S):
     out.append("$string['%s'] = %s;" % (k, esc(S[k])))

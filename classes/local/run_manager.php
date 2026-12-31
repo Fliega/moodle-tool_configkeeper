@@ -24,7 +24,7 @@ use tool_configkeeper\adapter\config_adapter;
  * Every write is read back, and every value that was replaced is kept so that the whole run can be undone.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class run_manager {
