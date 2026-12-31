@@ -1,220 +1,112 @@
-# Config Keeper for Moodle
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.svg"><img src="docs/images/hero-light.svg" width="100%" alt="Config Keeper. Staging went live. Its settings should not. A restore plan replaces three staging addresses with those of production."></picture>
 
-An administration tool that saves the settings of a Moodle system in a snapshot and restores the environment specific
-ones after an upgrade, a migration or a database copy.
+<p align="center">
+<a href="https://github.com/Fliega/moodle-tool_configkeeper/releases"><img src="docs/images/button-download.svg" width="124" alt="Download"></a>
+<a href="docs/migration-guide.md"><img src="docs/images/button-guide.svg" width="162" alt="Migration guide"></a>
+<a href="docs/what-is-covered.md#not-covered"><img src="docs/images/button-gaps.svg" width="152" alt="What it misses"></a>
+</p>
 
-[![CI](https://github.com/Fliega/moodle-tool_configkeeper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-tool_configkeeper/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Fliega/moodle-tool_configkeeper?include_prereleases&label=release)](https://github.com/Fliega/moodle-tool_configkeeper/releases)
-![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
-[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+<table>
+<tr>
+<td width="33%" valign="top"><b>1. Save</b><br>Before the move, take a snapshot on production and export it to a file.</td>
+<td width="33%" valign="top"><b>2. Move</b><br>Copy the database, deploy, upgrade. Do it the way you always do.</td>
+<td width="33%" valign="top"><b>3. Restore</b><br>Import the file, read the plan, apply it. You can roll it back.</td>
+</tr>
+</table>
 
-[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) ·
-[Documentation](#documentation) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
+> [!WARNING]
+> Keep the export file away from the database and `moodledata`. The move replaces this plugin's tables too, so a snapshot
+> that exists only in the database is gone afterwards. Try a restore on a copy of your site first.
 
-![Mockup of the restore plan with the current value and the value after the restore](docs/images/mock-plan.png)
+<details>
+<summary><b>The whole move in a terminal</b></summary>
 
-## Overview
+<br>
 
-Test, staging and production systems use different addresses, OAuth clients, LTI keys and mail servers. When a staging
-system is copied to production, its values replace those of the production system, and the original values have to be
-entered again in every plugin. Config Keeper saves them in a snapshot before the move and restores them afterwards.
+```console
+live$ keeper.php capture --name="Before move" --environment=live
+live$ keeper.php export --id=latest --file=/secure/live.json --passphrase-env=KEEPER_PASS
 
-A restore starts with a plan that lists every setting with its current and its new value. Nothing is written until the
-plan is applied. Only settings contained in the snapshot are considered, so settings added by an upgrade stay as they
-are. By default, only settings recognised as environment specific are restored.
+      ... copy the database, deploy the code, run the upgrade ...
 
-> **Important:** Create a full backup and try the restore on a copy of the site before you use it in production. What a
-> restore does not cover is listed under [Known limitations](#known-limitations).
+live$ keeper.php import --file=/secure/live.json --passphrase-env=KEEPER_PASS
+live$ keeper.php plan
+change     cfg:auth_oidc/endpoint
+            https://login.staging.example.org
+         -> https://login.example.org
+change     cfg:core/smtphosts
+            mail.staging.example.org
+         -> mail.example.org
 
-## Features
+change 2, same 41, outofscope 2073
+Nothing was changed. Use apply to write these changes.
 
-### Snapshots
+live$ keeper.php apply --yes
+```
 
-- Site settings, plugin settings, OAuth 2 services with their endpoints, and external tools (LTI)
-- Detection of environment specific settings, such as addresses, host names, client ids, e-mail senders and secrets
-- Own patterns for settings to include, to exclude or to treat as secrets
-- Export and import as a JSON file; secrets are included only when a passphrase is given
-- Optional nightly snapshot, off by default
+A shortened example. The script is `admin/tool/configkeeper/cli/keeper.php`. The same steps are in the browser, under
+*Site administration > Server > Config Keeper*.
 
-### Restore
+</details>
 
-- Plan with the reason for every setting that is not changed, and selection of individual settings
-- Three modes: environment specific settings, settings on the include list, or all settings
-- Maps that translate values, for example from the staging host name to the production host name; text replacements can
-  also be applied in reverse
-- OAuth 2 services and external tools are matched by name, because ids differ between systems
-- Rollback of a completed restore; settings changed in the meantime are left alone and reported
-- Command line tool for all steps, for cases in which the web interface is not reachable
+<details>
+<summary><b>What it misses</b>: <code>config.php</code>, uploaded files, and settings in a plugin's own tables</summary>
 
-## Workflow
+<br>
 
-![Diagram of the four steps: save a snapshot, move, import the file, plan and restore](docs/images/workflow.svg)
+Read [the full list](docs/what-is-covered.md#not-covered) before the move. Also, which settings belong to one environment
+and which are secrets is guessed from names and values. Check the plan, and add your own patterns where the guess is wrong.
 
-1. **On the production system, before the move:** save a snapshot and export it to a file with a passphrase.
-2. **Move:** copy staging to production, or upgrade, with the existing process.
-3. **On the production system, after the move:** import the file. It appears as a snapshot.
-4. **Plan and apply:** check the plan, deselect settings that should not change, and apply it. The run can be rolled
-   back.
+</details>
 
-> **Important:** A database copy also replaces the tables of this plugin, including its snapshots. Keep the exported
-> file outside the database and the data directory.
+<details>
+<summary><b>What happens to passwords and keys</b></summary>
 
-The [migration guide](docs/migration-guide.md) describes five scenarios step by step.
+<br>
 
-## Screenshots
+Without a passphrase they are left out of the export. With one they are encrypted with AES-256-GCM. The rest of the file is
+readable text, so treat it as internal. More in [security](docs/security.md).
 
-The images are mockups based on the page layout. They are not captures of a running site.
+</details>
 
-**Dashboard with snapshots, capture and import**
+<details>
+<summary><b>When you do not need it</b></summary>
 
-![Mockup of the dashboard with the list of snapshots](docs/images/mock-dashboard.png)
+<br>
 
-**Map with five rules**
+If a value should never come from the database, set it in `config.php` with `$CFG->forced_plugin_settings`. That is better
+wherever it is possible. To give one site the configuration of another, use the admin presets of Moodle.
 
-![Mockup of a map with five translation rules](docs/images/mock-maps.png)
+</details>
 
-**Completed run with the rollback button**
+### Install
 
-![Mockup of a completed restore run](docs/images/mock-runs.png)
+Moodle 4.5 to 5.3, PHP with `openssl`. Install the [ZIP](https://github.com/Fliega/moodle-tool_configkeeper/releases) on
+**every** system involved. Only site administrators can use it by default.
 
-**Command line tool**
-
-![Mockup of the workflow in a terminal](docs/images/mock-cli.png)
-
-## Compatibility
-
-| | |
-| --- | --- |
-| Component | `tool_configkeeper` |
-| Install path | `admin/tool/configkeeper` |
-| Moodle | 4.5 LTS to 5.3 LTS |
-| PHP | 8.1 or later, as required by the Moodle release |
-| Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.0 |
-| Dependencies | PHP extension `openssl`. No other plugins. |
+| Moving this week | Host names differ | Strange message |
+|---|---|---|
+| [Migration guide](docs/migration-guide.md) | [Maps and rules](docs/maps-and-rules.md) | [Troubleshooting](docs/troubleshooting.md) |
 
 ## Quality
 
-Version 1.0.0, 27 December 2026:
+<details>
+<summary>122 unit tests, and restores of up to 2,027 settings at once. Not tried with commercial login services or LTI 1.3.</summary>
 
-| What | How much |
-| --- | --- |
-| Unit tests | 122 tests with 373 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL and MariaDB) |
-| Browser tests | 10 scenarios with 162 steps in Chrome on Moodle 5.3 and 4.5, with accessibility checks and the command line tool |
-| Load | Snapshot, plan, export and import with 6,300 and 23,300 settings; restore of 2,027 settings at once |
-| Services | Login through an OAuth 2 test provider and launch of an LTI 1.1 test tool, after a restore and after its rollback |
-| Move | Site moved to another address with a map, and moved back with a rollback |
-| Rights | Pages and requests as visitor, student, teacher, manager and administrator |
-| Update | Snapshots, runs and export files of the last version still work after the update |
+<br>
 
-The load figures are from version 0.1.5. Not tested: commercial login services and tools, LTI 1.3, and other browsers than
-Chrome. These figures do not replace a trial on your own site. The
-[test plan](docs/TEST_PLAN.md) has all cases, the test data and the measured times.
+| What | How much (version 1.0.0) |
+|---|---|
+| Unit tests | 122 tests with 373 checks, Moodle 4.5 and 5.3, PostgreSQL and MariaDB |
+| Browser tests | 10 scenarios with 162 steps in Chrome, with accessibility checks and the command line tool |
+| Load (measured with 0.1.5) | snapshot, plan, export and import with 23,300 settings; 2,027 settings restored at once |
+| Services | OAuth 2 login and LTI 1.1 launch after a restore, and again after its rollback |
 
-## Installation
+Not tested: commercial login services, LTI 1.3, browsers other than Chrome. The [test plan](docs/TEST_PLAN.md) has every
+case, so you can repeat them on your own system.
 
-1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-tool_configkeeper/releases) and
-   upload it under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to
-   `admin/tool/configkeeper` (`public/admin/tool/configkeeper` in Moodle 5.1 and later).
-2. Open *Site administration > Notifications* and complete the installation.
-3. Repeat this on every system involved, because the plugin has to be present on the system that is restored.
+</details>
 
-The pages are under *Site administration > Server > Config Keeper*. [Getting started](docs/getting-started.md)
-describes the first snapshot.
+---
 
-## Command line usage
-
-Run the commands from the Moodle root. In Moodle 5.1 and later, the path starts with `public/admin`.
-
-```bash
-# On the production system, before the move
-php admin/tool/configkeeper/cli/keeper.php capture --name="Before move" --environment=live
-php admin/tool/configkeeper/cli/keeper.php export --id=latest --file=/secure/live.json --passphrase-env=KEEPER_PASS
-
-# After staging has been copied to production
-php admin/tool/configkeeper/cli/keeper.php import --file=/secure/live.json --passphrase-env=KEEPER_PASS
-php admin/tool/configkeeper/cli/keeper.php plan        # nothing is written
-php admin/tool/configkeeper/cli/keeper.php apply --yes
-php admin/tool/configkeeper/cli/keeper.php plan        # should report no further changes
-```
-
-## Configuration
-
-*Site administration > Server > Config Keeper > Settings*
-
-| Setting | Default | Purpose |
-| --- | --- | --- |
-| Environment | Empty | Label of this system, stored in snapshots |
-| Which settings to restore | Environment specific settings only | Default mode for new plans |
-| Always include | Empty | Patterns that count as environment specific |
-| Never touch | Empty | Patterns that are never written back |
-| Extra secrets | Empty | Patterns that are treated as secrets |
-| Purge caches after a restore | On | Makes restored values take effect at once |
-| Automatic snapshots to keep | 7 | Used by the nightly task, which is disabled by default |
-
-## Related Moodle functions
-
-- **`config.php`:** Values that should never come from the database can be set there, for example with
-  `$CFG->forced_plugin_settings`. This is the preferred solution where it is possible. Config Keeper shows such
-  settings as *Locked* and does not write them.
-- **Admin presets:** The core tool transfers a configuration to another site. Config Keeper restores the values that
-  one system had before a move.
-
-[How it works](docs/how-it-works.md#comparison-with-related-moodle-functions) contains the detailed comparison.
-
-## Documentation
-
-| Document | Content |
-| --- | --- |
-| [Getting started](docs/getting-started.md) | Installation and first snapshot |
-| [Migration guide](docs/migration-guide.md) | Staging to production, production to staging, upgrade in place, chains |
-| [How it works](docs/how-it-works.md) | Snapshots, scope, maps, runs and design decisions |
-| [Maps and rules](docs/maps-and-rules.md) | The four rule types with examples |
-| [What is covered](docs/what-is-covered.md) | Keys, adapters and settings that are not covered |
-| [Security](docs/security.md) | Secrets, passphrases, permissions and audit |
-| [Troubleshooting](docs/troubleshooting.md) | Messages, causes and solutions |
-| [Development](docs/development.md) | Code layout, tests, unverified parts |
-
-## Capabilities
-
-| Capability | Default roles | Purpose |
-| --- | --- | --- |
-| `tool/configkeeper:view` | None (site administrators) | See snapshots, plans and history |
-| `tool/configkeeper:capture` | None (site administrators) | Save, import, export and delete snapshots; edit maps |
-| `tool/configkeeper:apply` | None (site administrators) | Apply restores and roll them back |
-
-The pages also require `moodle/site:config`.
-
-## Security and privacy
-
-- Values recognised as secrets are encrypted in the database with Moodle's encryption and are not displayed.
-- Export files contain secrets only when a passphrase is given. They are then encrypted with AES-256-GCM. All other
-  values in the file are readable, so the file should be treated as internal.
-- The list of site administrators, default roles, version numbers and similar settings are never restored.
-- Snapshots, exports, imports, restores and rollbacks are recorded as Moodle events.
-- The Privacy API is implemented. The plugin stores the user id of the person who saved a snapshot or applied a
-  restore.
-- The plugin provides no web services.
-
-## Known limitations
-
-- OAuth 2 services and external tools were tried with a test provider and an LTI 1.1 test tool, not with a commercial service
-  and not with LTI 1.3. [Development](docs/development.md#unverified-parts) has the complete list.
-- The detection of environment specific settings and secrets is based on names and values and can be wrong. Check the
-  plan before applying it, and add patterns where needed.
-- A complete restore cannot be guaranteed. Settings in `config.php`, files such as logos, and settings that plugins
-  keep in their own tables are not covered. See [What is covered](docs/what-is-covered.md#not-covered).
-- Callbacks that run when an administration page is saved are not run by a restore.
-- Services and tools with duplicate names are skipped, and the snapshot shows a warning.
-
-## Support and contributing
-
-- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
-- Security problems: [SECURITY.md](SECURITY.md)
-- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Version history: [CHANGELOG.md](CHANGELOG.md)
-
-## License
-
-Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
-Provided without warranty; use at your own risk.
+[Reference](docs/reference.md) | [Changes](CHANGELOG.md) | [Help](SUPPORT.md) | [Security problem](SECURITY.md) | GPL v3 or later, by [Fliega](http://fliega.com), no warranty
