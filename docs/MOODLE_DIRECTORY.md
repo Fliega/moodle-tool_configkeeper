@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -10,45 +10,33 @@ Save Moodle site and plugin settings before a migration, upgrade or staging copy
 
 ## Description
 
-The upgrade worked on staging, so you copied the staging database to production. The site is up. Then the first message arrives: the login button leads to the staging server. The mail server is the test one, and the external tools use test keys. The right values were in the database you have just replaced.
+`Admin tool` `admin/tool/configkeeper`
 
-Config Keeper is an admin tool for that day. You save the settings of production before the copy and restore them after it. The other direction works as well: refresh staging with real data, then give staging its own addresses back, so that it does not send mail to real people.
+After copying a database, the login button leads to the staging server. Config Keeper saves the settings of your site before a move and puts them back afterwards. It is an admin tool and needs no other plugin.
 
-**The move, step by step**
+**Highlights**
 
-1. Install Config Keeper on both sites. You find it under Site administration > Server > Config Keeper.
-2. On production, save a snapshot. Export it to a file with a passphrase and keep this file somewhere else, not in the database and not in moodledata. The copy also replaces the tables of this plugin, so a snapshot that exists only there is lost.
-3. Copy the database and upgrade as you always do.
-4. On production, import the file and open the plan. It shows the present and the new value of each setting, for example login.staging.example.org and login.example.org. Untick what you do not want.
-5. Apply it. Then log in once, open an external tool and send a test mail.
+- **Snapshot**: site settings, plugin settings, OAuth 2 logins and external tools (LTI)
+- **What belongs to this site**: it finds addresses, host names, client ids and passwords by itself
+- **A plan to read**: old and new value side by side; untick what you do not want
+- **Undo**: roll the restore back if something looks wrong
+- **Export**: take the settings along as a file. Passwords go in only with a passphrase
+- **Both directions**: staging to production, or real data to staging without mails to real people
+- **Command line**: helps if the login is what broke
+- **Own rules**: turn one host name into another, or leave out a setting
 
-If something looks wrong, roll the restore back. All of this also works on the command line, which you will be glad about if the login is what broke.
+*Limits: Does not save config.php, uploaded files or web service tokens, and does not replace a backup. LTI 1.3 and commercial login services are not yet tried.*
 
-**Which settings does it restore?**
+## Pictures
 
-Site settings, settings of plugins that keep them in the usual place, OAuth 2 services, and external tools (LTI). By default it only touches values that belong to one site, such as addresses, host names, client ids and passwords. New options that came with the upgrade stay as they are.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
 
-How does it know? It guesses from names and values. That is usually right and sometimes not, which is why there is a plan to read. You can add your own patterns, and rules that turn one host name into another.
-
-**What it leaves out**
-
-It does not save config.php, uploaded files such as logos, web service tokens, or settings that a plugin keeps in tables of its own. If two services or tools have the same name, it skips them and tells you.
-
-It does not replace a backup. Make a full one, and practise on a copy of your site before the real move. I have tried OAuth 2 login and LTI 1.1 with test services, but no commercial login service and no LTI 1.3.
-
-**Do you need it at all?**
-
-If a value should never come from the database, set it in config.php; Moodle can do that without a plugin. If you want one site to look like another, the admin presets of Moodle are made for that. Config Keeper is for the many values in between.
-
-**Passwords, access and personal data**
-
-Passwords and keys are encrypted and never shown. They are in the export file only if you set a passphrase; the rest of the file is readable, so keep it inside your team. Only site administrators can open the tool unless you decide otherwise.
-
-The plugin remembers who saved a snapshot or applied a restore. The Privacy API exports this and removes it. Nothing is sent to another server. No other plugin is needed, only the PHP extension openssl.
-
-## Picture
-
-The header drawing of the README, as a still PNG in the ratio 2:1.
+1. Config Keeper. Staging went live. Its settings should not. A restore plan replaces three staging addresses with those of production.
+2. Start page of Config Keeper with a form to save a snapshot of this site and one to import an export file. The list below holds two snapshots, one from staging and one from production.
+3. Contents of a saved snapshot, searched for the university login. Addresses and the client id are readable, the client secret is hidden. Below is the export to a file with a passphrase.
+4. Restore plan with nine settings that will change. Each row shows the present staging address and the production address after the restore, with a box to leave it out.
+5. Result of a restore. The table lists the nine settings with the value before and after, all of them written, and a button above rolls the whole run back.
+6. Rules for moving settings from staging to production: two replace host names, two set a fixed value such as the mail server, and one leaves a setting alone.
 
 ## Tags
 
