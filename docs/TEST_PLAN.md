@@ -95,6 +95,7 @@ TP-53, TP-55 and TP-60.
 - [ ] TP-35 Apply the map backwards. Only *Replace text* works in that direction.
 - [ ] TP-36 Open a plan with a map, delete the map in another tab, then press *Apply*. An error, nothing is written. (Auto:
   `run_manager_test::test_a_map_that_is_gone_is_an_error`)
+- [ ] TP-67 Snapshots and a map at 1100 pixels: there is room above *Snapshots* and above *Add rule*, and "Environment" stays in one line.
 
 ## Services and tools
 

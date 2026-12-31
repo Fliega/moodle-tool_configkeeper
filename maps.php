@@ -18,7 +18,7 @@
  * Maps and their rules.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -110,7 +110,7 @@ if ($id) {
                 new moodle_url($url, ['deletemap' => $id, 'sesskey' => sesskey()]),
                 get_string('deletemap', 'tool_configkeeper'),
                 ['class' => 'btn btn-outline-danger ms-2']
-            ));
+            ), ['class' => 'mt-3']);
     }
     echo html_writer::tag('p', html_writer::link($listurl, get_string('backtomaps', 'tool_configkeeper')));
 } else {

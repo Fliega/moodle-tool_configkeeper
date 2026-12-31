@@ -5,6 +5,12 @@
     overflow-wrap: anywhere;
 }
 
+/* The columns of a heading are as wide as its longest word. */
+.path-admin-tool-configkeeper .table th {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
 /* Moodle 4.5 comes with Bootstrap 4 and has no rules for these classes. :where() adds no weight: the rules of newer themes win. */
 :where(.path-admin-tool-configkeeper) .row.g-2 {
     margin-top: calc(-1 * var(--bs-gutter-y, 0.5rem));

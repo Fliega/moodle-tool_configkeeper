@@ -25,7 +25,7 @@ use tool_configkeeper\adapter\oauth2_adapter;
  * This Moodle system as a target. It hands every key to the adapter that owns it.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class live_target implements target {

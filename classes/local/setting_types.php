@@ -23,7 +23,7 @@ namespace tool_configkeeper\local;
  * are kept here as well. Passwords are recognised by name in the detector.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class setting_types {

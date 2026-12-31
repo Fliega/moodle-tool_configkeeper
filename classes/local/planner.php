@@ -23,7 +23,7 @@ namespace tool_configkeeper\local;
  * for example from an upgrade, are not in it and therefore are never touched.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class planner {

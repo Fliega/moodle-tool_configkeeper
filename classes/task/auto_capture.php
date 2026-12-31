@@ -23,7 +23,7 @@ use tool_configkeeper\local\snapshot_manager;
  * Saves a snapshot every night, and keeps only the newest few. Off until an admin enables the task.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class auto_capture extends \core\task\scheduled_task {

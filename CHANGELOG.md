@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-31)
+
+- The heading *Snapshots* and the buttons below a map no longer touch what is above them
+- Headings of tables are not broken in the middle of a word
+
 ## 1.0.0 (2026-12-27)
 
 First stable version.

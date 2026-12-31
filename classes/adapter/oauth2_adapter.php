@@ -24,7 +24,7 @@ use tool_configkeeper\local\keys;
  * Issuers are matched by name, because their ids differ between systems.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class oauth2_adapter implements adapter {

@@ -22,7 +22,7 @@ use tool_configkeeper\local\planner;
  * Small helpers that the pages share: tabs, status badges and safe value display.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega <https://github.com/Fliega>
+ * @copyright  2026 Fliega <http://fliega.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class display {

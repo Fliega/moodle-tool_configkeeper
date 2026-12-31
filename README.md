@@ -95,12 +95,12 @@ Moodle 4.5 to 5.3, PHP with `openssl`. Install the [ZIP](https://github.com/Flie
 
 <br>
 
-| What | How much (version 1.0.0) |
+| What | How much (version 1.0.1; the rows marked * were measured with 1.0.0) |
 |---|---|
-| Unit tests | 122 tests with 373 checks, Moodle 4.5 and 5.3, PostgreSQL and MariaDB |
-| Browser tests | 10 scenarios with 162 steps in Chrome, with accessibility checks and the command line tool |
+| Unit tests | 122 tests with 373 checks, Moodle 5.3 (PostgreSQL, MariaDB) and 4.5 (PostgreSQL) |
+| Browser tests | 10 scenarios with 162 steps in Firefox on Moodle 5.3, with accessibility checks; in Chrome with version 1.0.0 |
 | Load (measured with 0.1.5) | snapshot, plan, export and import with 23,300 settings; 2,027 settings restored at once |
-| Services | OAuth 2 login and LTI 1.1 launch after a restore, and again after its rollback |
+| Services * | OAuth 2 login and LTI 1.1 launch after a restore, and again after its rollback |
 
 Not tested: commercial login services, LTI 1.3, browsers other than Chrome. The [test plan](docs/TEST_PLAN.md) has every
 case, so you can repeat them on your own system.

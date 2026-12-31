@@ -18,7 +18,7 @@
  * Creates the data for the test plan on a test site: settings, OAuth 2 services, external tools and a map.
  *
  * @package    tool_configkeeper
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
