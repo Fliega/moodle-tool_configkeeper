@@ -10,7 +10,7 @@ Save Moodle site and plugin settings before a migration, upgrade or staging copy
 
 ## Description
 
-`Admin tool` `admin/tool/configkeeper`
+`Admin tool [admin/tool/configkeeper]`
 
 After copying a database, the login button leads to the staging server. Config Keeper saves the settings of your site before a move and puts them back afterwards. It is an admin tool and needs no other plugin.
 
