@@ -74,7 +74,7 @@ final class export_crypto {
      */
     public static function decrypt(array $blob, string $passphrase): string {
         foreach (['cipher', 'iter', 'salt', 'iv', 'tag', 'data'] as $part) {
-            if (!isset($blob[$part])) {
+            if (!is_scalar($blob[$part] ?? null)) {
                 throw new file_exception('error_badsecrets');
             }
         }

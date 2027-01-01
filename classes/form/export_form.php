@@ -38,7 +38,7 @@ class export_form extends \moodleform {
         $mform->addHelpButton('passphrase', 'passphraseexport', 'tool_configkeeper');
         $maps = [0 => get_string('nomap', 'tool_configkeeper')];
         foreach ((new \tool_configkeeper\local\map_repository())->all() as $map) {
-            $maps[$map->id] = format_string($map->name);
+            $maps[$map->id] = s($map->name);
         }
         $mform->addElement('select', 'mapid', get_string('includemap', 'tool_configkeeper'), $maps);
         $mform->addHelpButton('mapid', 'includemap', 'tool_configkeeper');

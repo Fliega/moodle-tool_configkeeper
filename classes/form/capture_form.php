@@ -32,12 +32,12 @@ class capture_form extends \moodleform {
     protected function definition() {
         $mform = $this->_form;
         $mform->addElement('text', 'name', get_string('snapname', 'tool_configkeeper'), ['size' => 50]);
-        $mform->setType('name', PARAM_TEXT);
+        $mform->setType('name', PARAM_RAW_TRIMMED);
         $mform->setDefault('name', get_string('snapnamedefault', 'tool_configkeeper', userdate(time(), '%Y-%m-%d')));
         $mform->addRule('name', null, 'required', null, 'client');
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255);
         $mform->addElement('text', 'environment', get_string('environment', 'tool_configkeeper'), ['size' => 20]);
-        $mform->setType('environment', PARAM_TEXT);
+        $mform->setType('environment', PARAM_RAW_TRIMMED);
         $mform->setDefault('environment', \tool_configkeeper\local\settings_reader::environment());
         $mform->addRule('environment', get_string('maximumchars', '', 100), 'maxlength', 100);
         $mform->addHelpButton('environment', 'environment', 'tool_configkeeper');

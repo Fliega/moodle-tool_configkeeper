@@ -126,7 +126,10 @@ final class snapshot_file {
      */
     public static function parse(string $json, ?string $passphrase): array {
         $doc = json_decode($json, true);
-        if (!is_array($doc) || !isset($doc['format'], $doc['items']) || !is_array($doc['items'])) {
+        if (
+            !is_array($doc) || !is_numeric($doc['format'] ?? null) || !is_array($doc['items'] ?? null)
+                || !is_array($doc['rules'] ?? [])
+        ) {
             throw new file_exception('error_notafile');
         }
         if ((int) $doc['format'] !== self::FORMAT) {
@@ -135,6 +138,9 @@ final class snapshot_file {
         $secrets = [];
         $locked = false;
         if (!empty($doc['secrets'])) {
+            if (!is_array($doc['secrets'])) {
+                throw new file_exception('error_badsecrets');
+            }
             if ($passphrase === null || $passphrase === '') {
                 $locked = true;
             } else {
@@ -143,7 +149,9 @@ final class snapshot_file {
         }
         $items = [];
         foreach ($doc['items'] as $entry) {
-            if (!isset($entry['key']) || !is_string($entry['key']) || isset($items[$entry['key']])) {
+            $key = is_array($entry) ? ($entry['key'] ?? null) : null;
+            // PostgreSQL ends a text at a zero byte.
+            if (!is_string($key) || isset($items[$key]) || strpos($key, "\0") !== false) {
                 throw new file_exception('error_notafile');
             }
             try {
@@ -161,7 +169,7 @@ final class snapshot_file {
         }
         $rules = [];
         foreach (($doc['rules'] ?? []) as $n => $entry) {
-            $type = $entry['type'] ?? '';
+            $type = is_array($entry) ? ($entry['type'] ?? '') : '';
             if (!in_array($type, translator::types(), true)) {
                 throw new file_exception('error_notafile');
             }
@@ -170,6 +178,10 @@ final class snapshot_file {
             $texts = array_filter([$entry['keypattern'] ?? '*', $entry['find'] ?? '', $replace], 'is_scalar');
             if (count($texts) < 3 || mb_strlen((string) $texts[0]) > self::MAXKEY) {
                 throw new file_exception('error_notafile');
+            }
+            if ($type === translator::REGEX && !translator::valid_regex((string) $texts[1])) {
+                // It would do nothing, and the addresses of the other system would be written as they are.
+                throw new file_exception('error_badregex');
             }
             $rules[] = (object) ['type' => $type, 'keypattern' => (string) ($entry['keypattern'] ?? '*'),
                 'findvalue' => (string) ($entry['find'] ?? ''), 'replacevalue' => (string) $replace,

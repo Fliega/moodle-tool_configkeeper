@@ -177,6 +177,31 @@ final class snapshot_manager_test extends \advanced_testcase {
         $this->assertSame(0, $manager->protect_stored_secrets());
     }
 
+    public function test_stored_addresses_with_a_password_are_protected_afterwards(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $address = 'https://keeper:S3CRET@proxy.example.com';
+        $manager = new snapshot_manager();
+        $snap = $manager->capture('old');
+        $itemid = $DB->insert_record('tool_configkeeper_item', (object) ['snapid' => $snap->id,
+            'itemkey' => 'cfg:local_sample/service', 'value' => $address]);
+        $runid = $DB->insert_record('tool_configkeeper_run', (object) ['mapid' => 0]);
+        // The password was in the value that the restore replaced, so the new value does not give it away.
+        $changeid = $DB->insert_record('tool_configkeeper_change', (object) ['runid' => $runid,
+            'itemkey' => 'cfg:local_sample/service', 'oldvalue' => $address, 'newvalue' => 'https://proxy.example.com']);
+
+        $this->assertSame(2, $manager->protect_stored_secrets());
+
+        $value = $DB->get_field('tool_configkeeper_item', 'value', ['id' => $itemid]);
+        $this->assertStringNotContainsString('S3CRET', $value);
+        $this->assertSame($address, vault::open($value));
+        $change = $DB->get_record('tool_configkeeper_change', ['id' => $changeid]);
+        $this->assertEquals(1, $change->issecret);
+        $this->assertStringNotContainsString('S3CRET', $change->oldvalue);
+        $this->assertSame($address, vault::open($change->oldvalue));
+        $this->assertSame('https://proxy.example.com', vault::open($change->newvalue));
+    }
+
     public function test_export_and_import_are_logged(): void {
         $this->resetAfterTest();
         $manager = new snapshot_manager();

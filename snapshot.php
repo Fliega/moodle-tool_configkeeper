@@ -29,6 +29,8 @@ $id = required_param('id', PARAM_INT);
 $show = optional_param('show', 'env', PARAM_ALPHA);
 $search = optional_param('q', '', PARAM_RAW_TRIMMED);
 $url = new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $id]);
+// Known before the login is checked, so that people are back here after a new login.
+$PAGE->set_url($url);
 admin_externalpage_setup('tool_configkeeper_dashboard', '', null, $url);
 $context = context_system::instance();
 require_capability('tool/configkeeper:view', $context);

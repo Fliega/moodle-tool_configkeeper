@@ -27,10 +27,13 @@ require_once($CFG->libdir . '/adminlib.php');
 
 $id = optional_param('id', 0, PARAM_INT);
 $url = new moodle_url('/admin/tool/configkeeper/runs.php', $id ? ['id' => $id] : []);
+// Known before the login is checked, so that people are back here after a new login.
+$PAGE->set_url($url);
 admin_externalpage_setup('tool_configkeeper_runs', '', null, $url);
 $context = context_system::instance();
 require_capability('tool/configkeeper:view', $context);
 
+use tool_configkeeper\local\detector;
 use tool_configkeeper\local\run_manager;
 use tool_configkeeper\local\settings_reader;
 use tool_configkeeper\output\display;
@@ -72,7 +75,8 @@ if ($id) {
         get_string('after', 'tool_configkeeper'), get_string('status')];
     $policy = settings_reader::policy();
     foreach ($DB->get_records('tool_configkeeper_change', ['runid' => $id], 'itemkey') as $change) {
-        $secret = $change->issecret || $policy->classify($change->itemkey, (string) $change->newvalue)[0];
+        $secret = $change->issecret || $policy->classify($change->itemkey, (string) $change->newvalue)[0]
+            || detector::is_secret_value($change->oldvalue);
         $table->data[] = [display::key($change->itemkey), display::value($change->oldvalue, $secret),
             display::value($change->newvalue, $secret),
             get_string('changestatus_' . $change->status, 'tool_configkeeper')

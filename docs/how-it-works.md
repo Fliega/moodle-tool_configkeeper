@@ -48,7 +48,8 @@ Whether a setting is environment specific is estimated from its name and value:
 - The name suggests a secret (`password`, `secret`, `token`, `apikey`, `privatekey`, `dbpass`, `bind_pw`, `salt`...),
   unless it also suggests a policy (`passwordpolicy`, `minpasswordlength`, `tokenlifetime`).
 - The setting has a password field on its admin page.
-- The value looks like a URL, a host name, an e-mail address or an IP address.
+- The value looks like a URL, a host name, an e-mail address or an IP address, or contains the host name of this system.
+- The value holds a private key or an address with a password. It is then a secret as well.
 - The value contains the host name of this system.
 
 The detection can be wrong. Correct it with *Always include* and *Never touch*. The corrections also apply to later

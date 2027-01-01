@@ -72,7 +72,13 @@ class lti_adapter implements adapter {
         global $DB;
         foreach ($this->types() as $name => $id) {
             yield keys::make(keys::LTI, $name, 'baseurl') => (string) $DB->get_field('lti_types', 'baseurl', ['id' => $id]);
-            foreach ($DB->get_records('lti_types_config', ['typeid' => $id], 'name', 'id, name, value') as $row) {
+            $rows = $DB->get_records('lti_types_config', ['typeid' => $id], 'name', 'id, name, value');
+            $counts = array_count_values(array_column($rows, 'name'));
+            foreach ($rows as $row) {
+                if ($counts[$row->name] > 1) {
+                    $this->warnings[] = 'lti: "' . $name . '" has more than one setting ' . $row->name . ', skipped';
+                    continue;
+                }
                 yield keys::make(keys::LTI, $name, self::CFG . $row->name) => (string) $row->value;
             }
         }
@@ -88,12 +94,14 @@ class lti_adapter implements adapter {
         if ($field === 'baseurl') {
             $value = $DB->get_field('lti_types', 'baseurl', ['id' => $id]);
         } else if (strpos($field, self::CFG) === 0) {
-            $value = $DB->get_field(
+            $values = $DB->get_records_menu(
                 'lti_types_config',
-                'value',
                 ['typeid' => $id, 'name' => substr($field, strlen(self::CFG))],
-                IGNORE_MULTIPLE
+                '',
+                'id, value'
             );
+            // Two with the same name cannot be told apart, so neither is written.
+            $value = count($values) === 1 ? (string) reset($values) : false;
         } else {
             return null;
         }

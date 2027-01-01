@@ -28,6 +28,8 @@ require_once($CFG->libdir . '/adminlib.php');
 $mapid = required_param('mapid', PARAM_INT);
 $id = optional_param('id', 0, PARAM_INT);
 $url = new moodle_url('/admin/tool/configkeeper/rule.php', ['mapid' => $mapid, 'id' => $id]);
+// Known before the login is checked, so that people are back here after a new login.
+$PAGE->set_url($url);
 admin_externalpage_setup('tool_configkeeper_maps', '', null, $url);
 require_capability('tool/configkeeper:capture', context_system::instance());
 
@@ -55,6 +57,6 @@ if ($data = $form->get_data()) {
 $form->set_rule($mapid);
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string($id ? 'editrule' : 'addrule', 'tool_configkeeper'));
+echo $OUTPUT->heading(get_string($current ? 'editrule' : 'addrule', 'tool_configkeeper'));
 $form->display();
 echo $OUTPUT->footer();

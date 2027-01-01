@@ -24,10 +24,12 @@ required checks have to pass before a change is merged. The maintainer merges pu
 ## Running the tests
 
 From the Moodle root, after setting up
-[PHPUnit](https://moodledev.io/general/development/tools/phpunit):
+[PHPUnit](https://moodledev.io/general/development/tools/phpunit) and
+[Behat](https://moodledev.io/general/development/tools/behat):
 
 ```bash
 vendor/bin/phpunit --testsuite tool_configkeeper_testsuite
+php admin/tool/behat/cli/run.php --tags=@tool_configkeeper
 ```
 
 The [test plan](docs/TEST_PLAN.md) has the cases for a check by hand, a script that creates the test data, and the real test.

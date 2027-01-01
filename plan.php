@@ -33,6 +33,8 @@ $mode = optional_param('mode', \tool_configkeeper\local\settings_reader::default
 $reverse = optional_param('reverse', 0, PARAM_BOOL);
 $url = new moodle_url('/admin/tool/configkeeper/plan.php', ['id' => $id, 'mapid' => $mapid, 'mode' => $mode,
     'reverse' => $reverse]);
+// Known before the login is checked, so that people are back here after a new login.
+$PAGE->set_url($url);
 admin_externalpage_setup('tool_configkeeper_dashboard', '', null, $url);
 $context = context_system::instance();
 require_capability('tool/configkeeper:apply', $context);
@@ -50,8 +52,14 @@ if (!in_array($mode, [policy::MODE_DETECTED, policy::MODE_LISTED, policy::MODE_A
 $runner = new run_manager();
 
 if (optional_param('apply', 0, PARAM_BOOL) && confirm_sesskey()) {
-    $ids = optional_param_array('ids', [], PARAM_INT);
-    $run = $runner->apply($id, $mapid, $mode, (bool) $reverse, $ids ?: [0], $USER->id);
+    // Each box has the id of the setting and a fingerprint of the two values that were shown.
+    $seen = [];
+    foreach (optional_param_array('ids', [], PARAM_ALPHANUMEXT) as $box) {
+        [$itemid, $fingerprint] = explode('-', $box . '-');
+        $seen[(int) $itemid] = $fingerprint;
+    }
+    $key = $SESSION->tool_configkeeper_key ?? '';
+    $run = $runner->apply($id, $mapid, $mode, (bool) $reverse, array_keys($seen), $USER->id, true, $seen, $key);
     redirect(
         new moodle_url('/admin/tool/configkeeper/runs.php', ['id' => $run->id]),
         get_string('applied', 'tool_configkeeper', (object) ['applied' => $run->applied, 'failed' => $run->failed]),
@@ -71,7 +79,7 @@ echo $OUTPUT->notification(get_string('plannote', 'tool_configkeeper'), \core\ou
 // Options.
 $maps = [0 => get_string('nomap', 'tool_configkeeper')];
 foreach ((new map_repository())->all() as $map) {
-    $maps[$map->id] = format_string($map->name);
+    $maps[$map->id] = s($map->name);
 }
 $modes = [];
 foreach ([policy::MODE_DETECTED, policy::MODE_LISTED, policy::MODE_ALL] as $m) {
@@ -99,6 +107,7 @@ echo html_writer::tag('p', implode(' &nbsp; ', $badges));
 
 $changes = array_filter($rows, fn($r) => $r['status'] === planner::CHANGE);
 if ($changes) {
+    $SESSION->tool_configkeeper_key ??= random_string(32);
     echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out_omit_querystring()]);
     $hidden = ['id' => $id, 'mapid' => $mapid, 'mode' => $mode, 'reverse' => $reverse, 'sesskey' => sesskey(), 'apply' => 1];
     foreach ($hidden as $k => $v) {
@@ -110,7 +119,8 @@ if ($changes) {
         get_string('afterrestore', 'tool_configkeeper')];
     foreach ($changes as $row) {
         $table->data[] = [
-            html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'ids[]', 'value' => $row['id'],
+            html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'ids[]',
+                'value' => $row['id'] . '-' . run_manager::fingerprint($row, $SESSION->tool_configkeeper_key),
                 'checked' => 'checked', 'aria-label' => $row['key']]),
             display::key($row['key']), display::value($row['current'], $row['issecret']),
             display::value($row['target'], $row['issecret']),
