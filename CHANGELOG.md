@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (2027-01-01)
+
+- The stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.0.2 (2027-01-01)
 
 - A map that came with a file without passphrase, or whose secrets cannot be opened any more, no longer overwrites the password of this
