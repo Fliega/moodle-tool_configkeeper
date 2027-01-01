@@ -1,8 +1,14 @@
 <?php
-// Dev helper, not part of the plugin: runs the tests that need no Moodle database.
-// Usage: php dev/run_pure_tests.php [filter]
-// It provides tiny stand-ins for basic_testcase and moodle_exception. Tests that need
-// a real Moodle (advanced_testcase) are skipped. Real runs: use PHPUnit inside Moodle.
+/**
+ * Dev helper, not part of the plugin: runs the tests that need no Moodle database.
+ * Usage: php dev/run_pure_tests.php [filter]
+ * It provides tiny stand-ins for basic_testcase and moodle_exception. Tests that need
+ * a real Moodle (advanced_testcase) are skipped. Real runs: use PHPUnit inside Moodle.
+ *
+ * @package    tool_configkeeper
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
