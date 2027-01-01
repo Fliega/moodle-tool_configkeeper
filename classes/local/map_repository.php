@@ -102,7 +102,8 @@ class map_repository {
                 ? vault::seal($data->replacevalue) : ($data->replacevalue ?? ''),
             'issecret' => !empty($data->issecret) ? 1 : 0, 'enabled' => isset($data->enabled) ? (int) (bool) $data->enabled : 1,
         ];
-        if (!empty($data->id)) {
+        // A rule that somebody else has deleted in the meantime is added again, else the text of the form would be lost.
+        if (!empty($data->id) && $DB->record_exists('tool_configkeeper_rule', ['id' => $data->id, 'mapid' => $data->mapid])) {
             $record->id = $data->id;
             if ($record->issecret && $record->replacevalue === '') {
                 $old = $DB->get_record('tool_configkeeper_rule', ['id' => $data->id], 'id, replacevalue, issecret', MUST_EXIST);

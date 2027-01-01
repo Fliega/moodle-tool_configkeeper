@@ -28,6 +28,9 @@ use tool_configkeeper\adapter\config_adapter;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class run_manager {
+    /** @var int Seconds to wait for another restore. */
+    private const PATIENCE = 5;
+
     /** @var live_target the system to write to */
     private live_target $target;
 
@@ -43,6 +46,7 @@ class run_manager {
     public function __construct(?live_target $target = null, ?policy $policy = null) {
         // The settings of all plugins together can need more than the usual limit of a web page.
         raise_memory_limit(MEMORY_HUGE);
+        \core_php_time_limit::raise();
         $this->target = $target ?? new live_target();
         $this->policy = $policy;
     }
@@ -89,6 +93,9 @@ class run_manager {
      * @param int[]|null $itemids snapshot item ids to include, null for every change in the plan
      * @param int $userid who does it
      * @param bool $purge purge caches afterwards
+     * @param string[]|null $seen fingerprints of the rows as they were shown, by item id. Rows that look different now are not
+     *                            written. Null if nobody has seen them
+     * @param string $secret the secret of the fingerprints
      * @return \stdClass the run record
      */
     public function apply(
@@ -98,7 +105,68 @@ class run_manager {
         bool $reverse,
         ?array $itemids,
         int $userid,
-        bool $purge = true
+        bool $purge = true,
+        ?array $seen = null,
+        string $secret = ''
+    ): \stdClass {
+        return $this->alone(
+            fn() => $this->write($snapid, $mapid, $mode, $reverse, $itemids, $userid, $purge, $seen, $secret)
+        );
+    }
+
+    /**
+     * Stands for the two values of a row, without giving them away. Shows whether the plan is still what somebody has seen.
+     *
+     * @param array $row row of a plan
+     * @param string $secret a secret that the browser does not know
+     * @return string
+     */
+    public static function fingerprint(array $row, string $secret): string {
+        return substr(hash_hmac('sha256', json_encode([$row['current'], $row['target']]), $secret), 0, 16);
+    }
+
+    /**
+     * Runs something while no other restore or rollback writes.
+     *
+     * @param callable $work
+     * @return \stdClass what the work returned
+     */
+    private function alone(callable $work): \stdClass {
+        $lock = \core\lock\lock_config::get_lock_factory('tool_configkeeper')->get_lock('restore', self::PATIENCE);
+        if (!$lock) {
+            throw new \moodle_exception('error_busy', 'tool_configkeeper');
+        }
+        try {
+            return $work();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Writes the planned changes, see apply().
+     *
+     * @param int $snapid
+     * @param int $mapid
+     * @param string $mode
+     * @param bool $reverse
+     * @param int[]|null $itemids
+     * @param int $userid
+     * @param bool $purge
+     * @param string[]|null $seen
+     * @param string $secret
+     * @return \stdClass
+     */
+    private function write(
+        int $snapid,
+        int $mapid,
+        string $mode,
+        bool $reverse,
+        ?array $itemids,
+        int $userid,
+        bool $purge,
+        ?array $seen,
+        string $secret
     ): \stdClass {
         global $DB;
         $rows = array_filter($this->plan($snapid, $mapid, $mode, $reverse), function ($row) use ($itemids) {
@@ -118,19 +186,18 @@ class run_manager {
                 'oldvalue' => $this->store($row['current'], $row['issecret']),
                 'newvalue' => $this->store($row['target'], $row['issecret']), 'status' => 'applied', 'message' => '',
             ];
-            try {
-                $this->target->set($row['key'], $row['target']);
-                if ($this->target->get($row['key']) !== $row['target']) {
-                    throw new \RuntimeException(get_string('error_notstored', 'tool_configkeeper'));
-                }
-                $run->applied++;
-                $this->log_change($row['key'], $row['current'], $row['target'], $row['issecret']);
-            } catch (\Throwable $e) {
+            // Noted before it is written: if PHP is stopped here, the history still has the old value.
+            $change->id = $DB->insert_record('tool_configkeeper_change', $change);
+            $DB->set_field('tool_configkeeper_run', 'applied', ++$run->applied, ['id' => $run->id]);
+            $problem = $seen !== null && ($seen[$row['id']] ?? '') !== self::fingerprint($row, $secret)
+                ? get_string('error_changedplan', 'tool_configkeeper') : $this->set($row);
+            if ($problem !== null) {
                 $change->status = 'failed';
-                $change->message = \core_text::substr($e->getMessage(), 0, 250);
+                $change->message = \core_text::substr($problem, 0, 250);
+                $DB->update_record('tool_configkeeper_change', $change);
+                $run->applied--;
                 $run->failed++;
             }
-            $DB->insert_record('tool_configkeeper_change', $change);
         }
         $DB->update_record('tool_configkeeper_run', $run);
         if ($purge && $run->applied && $this->purge_wanted()) {
@@ -141,6 +208,29 @@ class run_manager {
             'other' => ['applied' => $run->applied, 'failed' => $run->failed],
         ])->trigger();
         return $run;
+    }
+
+    /**
+     * Writes one setting. A value that the system stores differently does not stay.
+     *
+     * @param array $row row of the plan
+     * @return string|null what went wrong, null if it was written
+     */
+    private function set(array $row): ?string {
+        try {
+            $this->target->set($row['key'], $row['target']);
+            $now = $this->target->get($row['key']);
+            if ($now === $row['target']) {
+                $this->log_change($row['key'], $row['current'], $row['target'], $row['issecret']);
+                return null;
+            }
+            if ($now !== $row['current']) {
+                $this->target->set($row['key'], $row['current']);
+            }
+            return get_string('error_notstored', 'tool_configkeeper');
+        } catch (\Throwable $e) {
+            return $e->getMessage();
+        }
     }
 
     /**
@@ -156,6 +246,17 @@ class run_manager {
      * @return \stdClass the run record, with a conflicts count
      */
     public function rollback(int $runid, int $userid, bool $purge = true): \stdClass {
+        return $this->alone(fn() => $this->undo($runid, $purge));
+    }
+
+    /**
+     * Puts the old values back, see rollback().
+     *
+     * @param int $runid
+     * @param bool $purge
+     * @return \stdClass
+     */
+    private function undo(int $runid, bool $purge): \stdClass {
         global $DB;
         $run = $DB->get_record('tool_configkeeper_run', ['id' => $runid], '*', MUST_EXIST);
         if ($run->status === 'rolledback') {
@@ -173,6 +274,11 @@ class run_manager {
                 $change->status = 'conflict';
                 $change->message = get_string('error_protected', 'tool_configkeeper');
                 $conflicts++;
+            } else if ($old !== null && $this->target->get($change->itemkey) === $old) {
+                // It has the old value already: somebody put it back, or the run was stopped before it was written.
+                $change->status = 'rolledback';
+                $change->message = '';
+                $restored++;
             } else if ($this->target->get($change->itemkey) !== $expected || $old === null) {
                 $change->status = 'conflict';
                 $change->message = get_string('error_changedsince', 'tool_configkeeper');

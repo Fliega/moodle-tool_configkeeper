@@ -10,7 +10,8 @@
 | Who saved or applied something | User id | Not included | Not shown |
 
 "Secret" means what the plugin recognised as a secret by name (`password`, `secret`, `token`, `apikey`, `privatekey`,
-`dbpass`, `bind_pw`...), every setting that has a password field on its admin page, plus your *Extra secrets* patterns.
+`dbpass`, `bind_pw`...), every setting that has a password field on its admin page, every value that holds a private key or an
+address with a password (`https://user:password@host`), plus your *Extra secrets* patterns.
 If a setting holds something sensitive but its name does not suggest it, add it under *Extra secrets* **before** taking
 snapshots. A pattern you add later hides the value in existing snapshots and in new export files too, but it stays
 unencrypted in the database until you delete those snapshots.
@@ -52,6 +53,9 @@ that the site uses HTTPS.
 | `tool/configkeeper:view` | See snapshots, plans, history. Never secrets | Site administrators |
 | `tool/configkeeper:capture` | Save, import, export and delete snapshots, edit maps | Site administrators |
 | `tool/configkeeper:apply` | Write settings, roll runs back | Site administrators |
+
+Exporting opens the secrets: whoever may save and export can choose a passphrase and read every password in the file with it. Give
+`tool/configkeeper:capture` only to people who may know the passwords of the site.
 
 No role has these by default. Site administrators always do. The pages also need `moodle/site:config`, so these
 capabilities alone are not enough. They are flagged as risky (configuration, data loss) so that Moodle warns when you

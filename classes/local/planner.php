@@ -145,6 +145,9 @@ final class planner {
         }
         $row['target'] = $result['value'];
         $row['current'] = $target->get($item->itemkey);
+        // The value of today is shown next to the new one, and can hold a password that the snapshot does not have.
+        $row['issecret'] = $row['issecret'] || detector::is_secret_value($row['current'])
+            || detector::is_secret_value($row['target']);
         if ($row['current'] === null) {
             return self::GONE;
         }

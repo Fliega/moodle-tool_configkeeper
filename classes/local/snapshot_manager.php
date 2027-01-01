@@ -39,6 +39,7 @@ class snapshot_manager {
     public function __construct(?live_target $target = null, ?policy $policy = null) {
         // The settings of all plugins together can need more than the usual limit of a web page.
         raise_memory_limit(MEMORY_HUGE);
+        \core_php_time_limit::raise();
         $this->target = $target ?? new live_target();
         $this->policy = $policy;
     }
@@ -79,6 +80,7 @@ class snapshot_manager {
         $snap->id = $this->add($snap);
         $warnings = [];
         $batch = [];
+        $known = [];
         $count = 0;
         foreach ($this->target->adapters() as $adapter) {
             foreach ($adapter->collect() as $key => $value) {
@@ -86,6 +88,11 @@ class snapshot_manager {
                     $warnings[] = 'name too long, skipped: ' . $key;
                     continue;
                 }
+                if (isset($known[$this->fold($key)])) {
+                    $warnings[] = 'the database takes the name for that of another setting, skipped: ' . $key;
+                    continue;
+                }
+                $known[$this->fold($key)] = true;
                 [$sensitive, $environmental] = $policy->classify($key, $value);
                 $batch[] = (object) [
                     'snapid' => $snap->id, 'itemkey' => $key,
@@ -109,8 +116,22 @@ class snapshot_manager {
         \tool_configkeeper\event\snapshot_created::create([
             'context' => \context_system::instance(), 'objectid' => $snap->id, 'other' => ['items' => $count],
         ])->trigger();
-        $snap->warnings = $warnings;
+        $snap->warnings = array_values(array_unique($warnings));
         return $snap;
+    }
+
+    /**
+     * The form in which the database compares a key. MySQL and MariaDB ignore case and accents in the unique index.
+     *
+     * @param string $key the key
+     * @return string
+     */
+    private function fold(string $key): string {
+        global $DB;
+        if ($DB->get_dbfamily() !== 'mysql') {
+            return $key;
+        }
+        return \core_text::strtolower(preg_match('~[^\x00-\x7f]~', $key) ? \core_text::specialtoascii($key) : $key);
     }
 
     /**
@@ -181,7 +202,8 @@ class snapshot_manager {
         }
         $rs = $DB->get_recordset('tool_configkeeper_change', ['issecret' => 0], 'id', 'id, runid, itemkey, oldvalue, newvalue');
         foreach ($rs as $row) {
-            $secret = $this->policy()->classify($row->itemkey, (string) $row->newvalue)[0];
+            $secret = $this->policy()->classify($row->itemkey, (string) $row->newvalue)[0]
+                || detector::is_secret_value($row->oldvalue);
             foreach ($secrets[$row->runid] ?? [] as $text) {
                 $secret = $secret || strpos((string) $row->newvalue, $text) !== false;
             }
@@ -282,17 +304,22 @@ class snapshot_manager {
         $parsed = snapshot_file::parse($json, $passphrase);
         $policy = $this->policy();
         $meta = $parsed['meta'];
+        $items = [];
+        foreach ($parsed['items'] as $item) {
+            // A file from a system with PostgreSQL can hold two names that are one for MySQL and MariaDB.
+            $items[$this->fold($item->itemkey)] ??= $item;
+        }
         $transaction = $DB->start_delegated_transaction();
         $snap = (object) [
             'name' => $name !== '' ? $name : ((string) ($meta['name'] ?? '')
                 ?: get_string('importedsnapshot', 'tool_configkeeper')),
             'environment' => (string) ($meta['environment'] ?? ''), 'wwwroot' => (string) ($meta['wwwroot'] ?? ''),
-            'moodlerelease' => (string) ($meta['release'] ?? ''), 'source' => 'import', 'itemcount' => count($parsed['items']),
+            'moodlerelease' => (string) ($meta['release'] ?? ''), 'source' => 'import', 'itemcount' => count($items),
             'note' => (string) ($meta['note'] ?? ''), 'userid' => $userid, 'timecreated' => time(),
         ];
         $snap->id = $this->add($snap);
         $batch = [];
-        foreach ($parsed['items'] as $item) {
+        foreach ($items as $item) {
             // The file may come from anywhere, so what this system knows to be a secret is one, whatever the file says.
             $sensitive = $item->issecret || $policy->classify($item->itemkey, (string) $item->value)[0];
             $batch[] = (object) [

@@ -117,7 +117,8 @@ final class translator {
         if (!$reverse) {
             foreach ($active as $i => $rule) {
                 if ($rule['type'] === self::OVERRIDE) {
-                    return ['action' => self::ACT_OVERRIDE, 'value' => (string) ($rule['replacevalue'] ?? ''), 'rule' => $i,
+                    return ['action' => self::ACT_OVERRIDE,
+                        'value' => self::lacks_secret($rule) ? null : (string) ($rule['replacevalue'] ?? ''), 'rule' => $i,
                         'issecret' => !empty($rule['issecret'])];
                 }
             }
@@ -128,6 +129,9 @@ final class translator {
             foreach ($active as $i => $rule) {
                 $new = self::text_rule($rule, $value, $reverse);
                 if ($new !== $value) {
+                    if (!$reverse && self::lacks_secret($rule)) {
+                        return ['action' => self::ACT_KEEP, 'value' => null, 'rule' => $i, 'issecret' => true];
+                    }
                     $value = $new;
                     $decided = $i;
                     $sensitive = $sensitive || !empty($rule['issecret']);
@@ -135,6 +139,18 @@ final class translator {
             }
         }
         return ['action' => self::ACT_KEEP, 'value' => $value, 'rule' => $decided, 'issecret' => $sensitive];
+    }
+
+    /**
+     * Is the value of a secret rule missing, because it was left out of a file or cannot be opened any more?
+     *
+     * Writing nothing in its place would delete the password of this system.
+     *
+     * @param array $rule the rule
+     * @return bool
+     */
+    private static function lacks_secret(array $rule): bool {
+        return !empty($rule['issecret']) && (string) ($rule['replacevalue'] ?? '') === '';
     }
 
     /**

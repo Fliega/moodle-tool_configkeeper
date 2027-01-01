@@ -45,7 +45,7 @@ php tests/real/seed.php --live               # the same settings, now with the v
 
 | Pages and command line | `vendor/bin/behat --tags=@tool_configkeeper`, or one file of `tests/behat` | all scenarios passed |
 
-`restore.feature` covers TP-02 to TP-05, TP-22 and TP-24 in part. `maps_and_files.feature` covers TP-08, TP-09, TP-10, TP-31, TP-34,
+`long_work.feature` covers TP-48 in part, TP-63 and TP-68. `restore.feature` covers TP-02 to TP-05, TP-22 and TP-24 in part. `maps_and_files.feature` covers TP-08, TP-09, TP-10, TP-31, TP-34,
 TP-53, TP-55 and TP-60.
 
 ## Short round
@@ -81,6 +81,12 @@ TP-53, TP-55 and TP-60.
   create them.
 - [ ] TP-28 After an update of Moodle or of a plugin, a plan with everything does not offer `core/version`,
   `core/allcomponenthash`, `core/themerev` or `theme_boost/themerev`. (Auto: `policy_test`)
+- [ ] TP-29 Start to apply 300 changes and stop the web server while the page is loading. *History* has the run with the settings that
+  were written. Roll it back: all have their old values. (Auto: `interrupted_restore_test`)
+- [ ] TP-38 Two administrators press *Apply* for different snapshots at the same moment. One run after the other, or "Another restore or
+  rollback is running" for the second. No setting has a value that is in neither snapshot. (Auto: `interrupted_restore_test`)
+- [ ] TP-68 Open a plan. In another browser, change `smtphosts` by hand. Apply: `smtphosts` keeps the new value and is *Failed* with the
+  reason, the others are written.
 
 ## Maps
 
@@ -96,6 +102,10 @@ TP-53, TP-55 and TP-60.
 - [ ] TP-36 Open a plan with a map, delete the map in another tab, then press *Apply*. An error, nothing is written. (Auto:
   `run_manager_test::test_a_map_that_is_gone_is_an_error`)
 - [ ] TP-67 Snapshots and a map at 1100 pixels: there is room above *Snapshots* and above *Add rule*, and "Environment" stays in one line.
+- [ ] TP-39 Two administrators edit the same rule. One deletes it, the other saves: the rule is there with the text of the second. (Auto:
+  `interrupted_restore_test`)
+- [ ] TP-47 Export "Staging" with the map "Staging & live" and without a passphrase, import the file and plan with the new map.
+  `servicesecret` is *Secret missing*. After applying, it has the value of before. (Auto: `secrets_test`)
 
 ## Services and tools
 
@@ -104,6 +114,10 @@ TP-53, TP-55 and TP-60.
   has the new domain. An activity that has only the address of the tool finds it. (Auto: `adapters_test`)
 - [ ] TP-42 Give two tools the same name and save a snapshot on the command line. Both are left out with a warning.
 - [ ] TP-43 Uninstall the activity *External tool*. Snapshots and plans still work. (Auto: `adapters_test`)
+- [ ] TP-48 Give the service "Campus login" a second endpoint `userinfo_endpoint` and save a snapshot in the browser. The snapshot is
+  saved, and a message names the endpoint that was left out. (Auto: `sources_test`)
+- [ ] TP-49 On MariaDB, two tools "Médiathèque" and "mediatheque": the snapshot is saved with the first one and a message. On
+  PostgreSQL, both are in it. (Auto: `sources_test`)
 
 - [ ] TP-44 A login through an OAuth 2 service with a test provider that checks client id and secret. Save a snapshot, change the
   service to a second provider, log in there. Restore: the login goes to the first provider again. Roll back: to the second.
@@ -122,6 +136,9 @@ TP-53, TP-55 and TP-60.
 - [ ] TP-53 `apply` without `--yes` writes nothing.
 - [ ] TP-54 Import a JSON file from another program and an empty file. "This is not a Config Keeper export file."
 - [ ] TP-55 Import without the passphrase. A warning; the plan shows the secrets as missing and does not write them.
+- [ ] TP-56 Open an export file in an editor and write a word instead of a list for `rules`, then for `secrets`. Import it each time: a
+  message, no new snapshot and no new map. (Auto: `sources_test`)
+- [ ] TP-57 Set the variable for `--passphrase-env` to `0`. The export is locked with it, and the import opens it.
 
 ## Rights and requests
 
@@ -129,9 +146,16 @@ TP-53, TP-55 and TP-60.
   *Plan restore*, no *Delete*.
 - [ ] TP-61 The same person sends the requests for delete, export, apply and roll back by hand. Refused, nothing changes.
 - [ ] TP-62 Send delete, apply and roll back as an administrator without `sesskey`. Refused.
-- [ ] TP-63 The session ends while a plan is open. *Apply* leads to the login page, nothing is written.
+- [ ] TP-63 The session ends while a plan is open. *Apply* leads to the login page, nothing is written. After the login, the
+  same plan with the same map is open. The same with the form of a rule and with the download of a file.
 - [ ] TP-64 Export the personal data of the person who saved snapshots, then erase it. The snapshots stay without the person.
   (Auto: `privacy_provider_test`)
+- [ ] TP-69 Put `https://solr:tulip77@solr.example.com` into a setting called `connection`, and a private key into another one. Look for
+  `tulip77` and the key in the source of the pages for snapshot, plan and run, in a file without passphrase and in *Config changes*:
+  nothing. (Auto: `secrets_test`)
+- [ ] TP-70 Save a snapshot of these two settings with version 1.0.1, restore it, then update the plugin. In the tables
+  `tool_configkeeper_item` and `tool_configkeeper_change` neither `tulip77` nor the text of the key is readable any more, and a
+  rollback still puts the old values back. (Auto: `snapshot_manager_test`)
 
 - [ ] TP-65 Set `max_input_vars` to 20 for PHP and apply a plan with 30 changes. All 30 are written.
 - [ ] TP-66 Set `memory_limit` to 128M. Save a snapshot and open a plan with everything on a site with many plugins. No error page.

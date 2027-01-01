@@ -30,7 +30,7 @@ lti:Library/*            one external tool
   URL, login URL, redirection URIs...). Matched by the tool's name.
 
 If two OAuth 2 services or two external tools have the same name, they are skipped and the snapshot warns about it.
-Rename one.
+Rename one. The same goes for two endpoints or two settings with the same name inside of one of them.
 
 ## Not covered
 

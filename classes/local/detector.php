@@ -44,6 +44,9 @@ final class detector {
     private const COUNTERPART = '~(public_?key|consumer_?key|resourcekey|s3key|key_?id|(^|_)kid$|(?<!ios)app_?id$|bind_?dn$|'
         . 'db_?name$|db_?port$|(^|_|db|sql|house|scale|api|smtp|proxy|bind|auth)user(name)?$)~i';
 
+    /** @var string Values that are secret whatever the setting is called: private keys, and addresses with a password. */
+    private const SECRET_VALUE = '~-----BEGIN [A-Z ]*PRIVATE KEY-----|://[^\s/:@?#]*:[^\s/@?#]+@~';
+
     /** @var string File extensions that make a dotted value a file name and not a host. */
     private const FILEEXT = '~\.(php|html?|js|css|png|jpe?g|gif|svg|xml|json|txt|csv|zip|pdf|mp[34]|webp|ico|woff2?)$~i';
 
@@ -58,6 +61,16 @@ final class detector {
     }
 
     /**
+     * Does the value give away a secret, although the name of the setting does not say so?
+     *
+     * @param string|null $value the value
+     * @return bool
+     */
+    public static function is_secret_value(?string $value): bool {
+        return $value !== null && preg_match(self::SECRET_VALUE, $value) === 1;
+    }
+
+    /**
      * Does the value look like something that differs between systems?
      *
      * @param string $value the value
@@ -66,13 +79,13 @@ final class detector {
      */
     public static function value_looks_environmental(string $value, array $hosts = []): bool {
         $value = trim($value);
-        if ($value === '' || strlen($value) > 4000) {
-            return false;
-        }
         foreach ($hosts as $host) {
             if ($host !== '' && stripos($value, $host) !== false) {
                 return true;
             }
+        }
+        if ($value === '' || strlen($value) > 4000) {
+            return false;
         }
         if (preg_match('~[a-z][a-z0-9+.-]*://[^\s/]+~i', $value)) {
             return true;
@@ -96,7 +109,7 @@ final class detector {
      * @return bool[] sensitive, environmental
      */
     public static function classify(string $field, string $value, array $hosts = []): array {
-        $sensitive = self::is_secret_name($field);
+        $sensitive = self::is_secret_name($field) || self::is_secret_value($value);
         $environmental = $sensitive
             || preg_match(self::NAME, $field) === 1
             || preg_match(self::COUNTERPART, $field) === 1

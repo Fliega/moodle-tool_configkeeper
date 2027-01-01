@@ -67,8 +67,8 @@ raise_memory_limit(MEMORY_HUGE);
 
 $passphrase = $options['passphrase'] !== '' ? $options['passphrase'] : null;
 if ($options['passphrase-env'] !== '') {
-    $passphrase = getenv($options['passphrase-env']) ?: null;
-    if ($passphrase === null) {
+    $passphrase = (string) getenv($options['passphrase-env']);
+    if ($passphrase === '') {
         cli_error('Environment variable ' . $options['passphrase-env'] . ' is empty.');
     }
 }

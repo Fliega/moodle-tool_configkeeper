@@ -104,5 +104,12 @@ function xmldb_tool_configkeeper_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122601, 'tool', 'configkeeper');
     }
 
+    if ($oldversion < 2027010100) {
+        // Private keys and addresses with a password count as secrets since this version, whatever the setting is called.
+        (new \tool_configkeeper\local\snapshot_manager())->protect_stored_secrets();
+
+        upgrade_plugin_savepoint(true, 2027010100, 'tool', 'configkeeper');
+    }
+
     return true;
 }

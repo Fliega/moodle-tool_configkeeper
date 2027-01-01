@@ -31,6 +31,17 @@ The file was exported without a passphrase, or imported without one. Either:
 1. Export again from the source, with a passphrase.
 2. Or add a "Set a fixed value" rule for that key to a map, mark it secret, and plan with the map.
 
+The same appears for a rule of a map whose secret was left out of the file. Edit the rule and enter the value again.
+
+## A run says "changed after the plan was shown"
+
+Somebody changed the setting or the map while the plan was open, so the setting was left alone. Open the plan again and look at
+the new values.
+
+## "Another restore or rollback is running"
+
+Only one of them runs at a time. Wait until it is complete, look at *History*, and build the plan again.
+
 ## "Wrong passphrase, or the file was changed"
 
 Check the passphrase, for example for trailing whitespace. The command line option `--passphrase-env` reads the variable

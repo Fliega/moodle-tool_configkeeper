@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.2 (2027-01-01)
+
+- A map that came with a file without passphrase, or whose secrets cannot be opened any more, no longer overwrites the password of this
+  system with nothing. The plan shows such a setting as *Secret missing*
+- Private keys, and addresses with a password such as `https://user:password@host`, are secrets whatever the setting is called: hidden
+  on every page and left out of files without a passphrase. The update encrypts those that are stored in older snapshots and in
+  the history
+- A plan also hides a password that only the present value has, not the one in the snapshot
+- A restore that was stopped half way can be rolled back. The history notes every setting before it is written
+- *Apply* writes only what the plan has shown. A setting or map that somebody else changed in the meantime is left alone and named
+- Two administrators cannot restore or roll back at the same moment
+- After a long break and a new login, the pages of a rule, a plan, a run and a snapshot open again. An error about a missing
+  parameter appeared before
+- A snapshot could not be saved when an OAuth 2 service had two endpoints, or an external tool two settings, with the same name, and on
+  MySQL and MariaDB also when two names differ only in case or accents. They are left out, and the page says which ones
+- A rollback no longer reports a setting as changed when it has its old value already
+- A value that the system stores in another form is put back. It stayed before, and the rollback did not know about it
+- A long text that contains the address of the site, such as a footer, counts as environment specific
+- Names of snapshots and maps can contain `<`, as in "Load <200"
+- A file with errors made by hand is refused with a message, and so is a rule with a pattern that does not work
+- A rule that somebody else has deleted while it was edited is saved as a new one. Before, the page said "Saved", but it was not there
+
 ## 1.0.1 (2026-12-31)
 
 - The heading *Snapshots* and the buttons below a map no longer touch what is above them

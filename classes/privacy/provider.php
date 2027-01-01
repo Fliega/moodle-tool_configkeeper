@@ -39,6 +39,7 @@ class provider implements
         $collection->add_database_table('tool_configkeeper_snap', [
             'userid' => 'privacy:metadata:snap:userid',
             'name' => 'privacy:metadata:snap:name',
+            'note' => 'privacy:metadata:snap:note',
             'timecreated' => 'privacy:metadata:snap:timecreated',
         ], 'privacy:metadata:snap');
         $collection->add_database_table('tool_configkeeper_run', [
@@ -84,7 +85,7 @@ class provider implements
                 'tool_configkeeper_snap',
                 ['userid' => $userid],
                 'id',
-                'id, name, environment, source, timecreated'
+                'id, name, environment, note, source, timecreated'
             )),
             'runs' => array_values($DB->get_records(
                 'tool_configkeeper_run',

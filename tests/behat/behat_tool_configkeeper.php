@@ -98,6 +98,17 @@ class behat_tool_configkeeper extends behat_base {
     }
 
     /**
+     * Ends the session of a user, as after a long break.
+     *
+     * @When the session of :username ends for Config Keeper
+     * @param string $username
+     */
+    public function the_session_ends(string $username): void {
+        global $DB;
+        \core\session\manager::destroy_user_sessions($DB->get_field('user', 'id', ['username' => $username], MUST_EXIST));
+    }
+
+    /**
      * Check that somebody is refused.
      *
      * @Then I should not be able to open the :page page of Config Keeper

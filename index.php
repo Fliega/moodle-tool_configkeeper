@@ -60,6 +60,10 @@ $captureform = new capture_form($url);
 $importform = new import_form($url);
 if ($cancapture && ($data = $captureform->get_data())) {
     $snap = $manager->capture($data->name, $data->environment, $data->note, $USER->id);
+    if ($snap->warnings) {
+        \core\notification::warning(get_string('leftout', 'tool_configkeeper')
+            . html_writer::alist(array_map('s', array_slice($snap->warnings, 0, 20))));
+    }
     $message = get_string('captured', 'tool_configkeeper', $snap->itemcount);
     redirect(
         new moodle_url('/admin/tool/configkeeper/snapshot.php', ['id' => $snap->id]),
@@ -72,7 +76,7 @@ if ($cancapture && ($data = $importform->get_data())) {
     try {
         $snap = $manager->import(
             $importform->get_file_content('snapfile'),
-            $data->passphrase ?: null,
+            $data->passphrase !== '' ? $data->passphrase : null,
             $data->name ?? '',
             $USER->id
         );

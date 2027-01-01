@@ -38,5 +38,13 @@ final class text_form_test extends \advanced_testcase {
         $this->assertSame($text, (new capture_form())->get_data()->note);
         map_form::mock_submit(['name' => 'Staging to live', 'description' => $text]);
         $this->assertSame($text, (new map_form())->get_data()->description);
+
+        // Names too. Every page escapes them.
+        $name = 'Load <200 & "p<0.05"';
+        capture_form::mock_submit(['name' => $name, 'environment' => 'a<b', 'note' => '']);
+        $data = (new capture_form())->get_data();
+        $this->assertSame([$name, 'a<b'], [$data->name, $data->environment]);
+        map_form::mock_submit(['name' => $name, 'description' => '']);
+        $this->assertSame($name, (new map_form())->get_data()->name);
     }
 }

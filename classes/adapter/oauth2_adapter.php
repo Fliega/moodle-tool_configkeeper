@@ -73,7 +73,13 @@ class oauth2_adapter implements adapter {
             foreach (self::FIELDS as $field) {
                 yield keys::make(keys::OAUTH2, $name, $field) => (string) $issuer->$field;
             }
-            foreach ($DB->get_records('oauth2_endpoint', ['issuerid' => $id], 'name', 'id, name, url') as $endpoint) {
+            $endpoints = $DB->get_records('oauth2_endpoint', ['issuerid' => $id], 'name', 'id, name, url');
+            $counts = array_count_values(array_column($endpoints, 'name'));
+            foreach ($endpoints as $endpoint) {
+                if ($counts[$endpoint->name] > 1) {
+                    $this->warnings[] = 'oauth2: "' . $name . '" has more than one endpoint ' . $endpoint->name . ', skipped';
+                    continue;
+                }
                 yield keys::make(keys::OAUTH2, $name, self::ENDPOINT . $endpoint->name) => (string) $endpoint->url;
             }
         }
@@ -87,12 +93,14 @@ class oauth2_adapter implements adapter {
             return null;
         }
         if (strpos($field, self::ENDPOINT) === 0) {
-            $value = $DB->get_field(
+            $urls = $DB->get_records_menu(
                 'oauth2_endpoint',
-                'url',
                 ['issuerid' => $id, 'name' => substr($field, strlen(self::ENDPOINT))],
-                IGNORE_MULTIPLE
+                '',
+                'id, url'
             );
+            // Two with the same name cannot be told apart, so neither is written.
+            $value = count($urls) === 1 ? reset($urls) : false;
         } else if (in_array($field, self::FIELDS, true)) {
             $value = $DB->get_field('oauth2_issuer', $field, ['id' => $id]);
         } else {
